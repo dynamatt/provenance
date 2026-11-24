@@ -998,6 +998,19 @@ expect 2 '^validate: rules/[a-z-]+\.yaml: changes and last_changed read the repo
 expect 0 '^exported website to _site$' "$PROV" export website
 cd "$EXAMPLE_DIR"
 
+# E10.6: a linked worktree inside the checkout (git worktree add, as an
+# agent's .claude/worktrees/) is another checkout, so its entities are not
+# read a second time (DES-0006); the main checkout validates as it did, and
+# so does the worktree.
+git clone -q "file://$EXAMPLE_DIR" "$WORK/worktrees" 2>/dev/null
+cd "$WORK/worktrees"
+git worktree add -q .claude/worktrees/wt
+expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '' "$PROV" fmt --all --check
+cd .claude/worktrees/wt
+expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+cd "$EXAMPLE_DIR"
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures acceptance step(s) failed"
 	exit 1

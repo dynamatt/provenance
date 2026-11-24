@@ -14,7 +14,10 @@ import (
 
 // markdown is the Markdown source (DES-0006): any .md file whose
 // frontmatter has an id and a type is an entity. It walks the repository,
-// skipping the configuration folders at its root and .git anywhere.
+// skipping the configuration folders at its root, .git anywhere, and any
+// folder holding a .git file or folder: another checkout, such as a linked
+// worktree (git worktree add) or a submodule, whose files are not this
+// one's, as a commit's tree holds none of them (DES-0006).
 type markdown struct{}
 
 // Entities is the entity a Markdown file holds, written as the whole file.
@@ -77,7 +80,7 @@ func (markdown) Load(fsys fs.FS, skip []string) (*Loaded, error) {
 			return err
 		}
 		if d.IsDir() {
-			if rel != "." && (d.Name() == ".git" || skipped[rel]) {
+			if rel != "." && (d.Name() == ".git" || skipped[rel] || checkout(fsys, rel)) {
 				return fs.SkipDir
 			}
 			return nil
@@ -162,4 +165,12 @@ func duplicates(dups []*entity.DuplicateIDError) []problem.Problem {
 		out = append(out, p)
 	}
 	return out
+}
+
+// checkout reports whether dir is the root of another git checkout: it
+// holds .git, a folder for a clone, a file naming the git directory for a
+// linked worktree or a submodule.
+func checkout(fsys fs.FS, dir string) bool {
+	_, err := fs.Stat(fsys, path.Join(dir, ".git"))
+	return err == nil
 }
