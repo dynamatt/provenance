@@ -95,7 +95,13 @@
 - [x] E10.4 `changes` and `last_changed`
 - [x] E10.5 The scenarios
 - [x] E10.6 History it can't read
-- [ ] E10.7 Epic close-out
+- [x] E10.7 Epic close-out
+- [ ] E11.1 Design
+- [ ] E11.2 The uid
+- [ ] E11.3 History follows the uid
+- [ ] E11.4 The reference index
+- [ ] E11.5 `rename`
+- [ ] E11.6 Epic close-out
 
 ## Shape of the plan
 
@@ -2284,7 +2290,9 @@ request on the example shows its changes on the run's summary page.
 
 ## Epic 10 — History in rules
 
-> **Status: decisions agreed with Matt 2026-11-20**; git's behaviour
+> **Status: closed 2026-11-30**, released as `v0.9.0-alpha`; the
+> example's and the DDF's Validate workflows are pinned to it. Decisions
+> agreed with Matt 2026-11-20; git's behaviour
 > reviewed in E10.1, and the design is DES-0058. Outlined 2026-10-25 (H1–H5). Revised with Matt
 > after Epic 9:
 > - H1 is a per-entity list of changes, not a new operator, and
@@ -2401,6 +2409,7 @@ E10.1 checks each scenario against git and GitHub, records it in the DES, and ea
 | The pin | On the example's `task/E10.2-example` commit until that PR merges into its epic branch; then on the epic branch. (E10.4) |
 | The scenarios | S1–S17 and S19 run as `validate`'s tests over repositories `historytest` builds commit by commit, with the example's four rules (S18 is acceptance's, E10.6). S2 found that `execution-not-in-future` as first written compared the date with every change that ever set it, so evidence run again tripped it on its first record; it now counts the changes made on or after the date and reports none (example, DES-0058). (E10.5) |
 | History it can't read | Already the case from E10.4: a shallow clone is history's `ShallowError`, naming `fetch-depth: 0`; no git repository is `query.ErrNoHistory`; both stop `validate` (exit 2) at the first rule reading history. Export of the example reads none and carries on. E10.6 adds the test and acceptance step for each, and the DDF's Validate fetches the whole history. A linked worktree inside the checkout (`git worktree add`, as an agent's `.claude/worktrees/`) had every entity read twice, as `content/duplicate-id`, because the walk stopped only at a `.git` folder; it now skips any folder holding `.git`, file or folder: a worktree, a submodule or a nested clone (DES-0006). (E10.6) |
+| Close-out | The example's epic was squash-merged into its `main`, so the pinned `6ea3e8c` wasn't on it and CI on provenance's `main` couldn't fetch it. The pin moved to the example's `main` (`340562c`, the same tree), and the golden site's revision rows now show that one commit. A squash merge dates every change it carries the merge day, as DES-0058 warns; the example's rules report the same as before. Built-in fields are listed on one website page, Concepts → Built-in fields. (E10.7) |
 | Requirements | REQ-0142 (changes in conditions) and REQ-0143 (stale dependent records), both tracing USR-0023, implemented by DES-0058; DES-0015 and DES-0016 cite them. (E10.1) |
 
 ### Order
@@ -2469,6 +2478,58 @@ The pin moves to the epic branch.
 - release `v0.9.0-alpha`;
 - the example's and the DDF's workflows pinned to it.
 
+## Epic 11 — Stable identity and `rename`
+
+> **Status: proposed 2026-11-30**; R1, R3 and R5 as Matt revised them,
+> R2, R6 and R7 as proposed, R4 settled as a uid (G) with a safety net
+> (N), which `fmt` writes (Matt, 2026-11-30). U1–U6 are proposed.
+
+**Goal:** an entity keeps one identity for life, whatever its ID, and
+`provenance rename REQ-0001 REQ-0101` rewrites the ID and every
+structured reference to it (REQ-0014, DES-0008), so a duplicate ID
+created by a merge can be fixed (DES-0007). History, export stamps and
+`diff` follow the identity, so a rename hides no stale evidence.
+
+Where IDs are written in the example: link fields in frontmatter, and in
+list rows; `[[ID]]`, `[[ID#tag]]` and `![[ID]]` in Markdown (90, 6 and 1);
+CSV link cells (`anomalies.csv` and `complaints.csv` name REQ-0001–0003);
+condition values in query blocks, rules and schema query fields (none
+yet). Comments and prose also name IDs, some of them the DDF's.
+
+**Rename**
+
+| # | Decision |
+| --- | --- |
+| R1 | Structured references are rewritten. Plain-text mentions of the ID (prose, comments) stop the command: it changes nothing, lists each mention with its file and line, and exits 1. `--include-text` rewrites them too; `--skip-text` leaves them. (Matt, 2026-11-30) |
+| R2 | `rename` writes the files and does not commit, like `fmt`; the user reviews and commits. REQ-0014's "in one commit" becomes "in one change". |
+| R3 | A file whose name contains the old ID, alone or with other text, is renamed with the ID replaced, by default. `--keep-filenames` leaves file names alone. (Matt, 2026-11-30) |
+| R4 | History follows a uid every entity carries, not its ID (G), with a warning for a rename made without one (N). Git records no renames, only snapshots, and `git diff -M` guesses them by similarity; a list of old IDs, in the entity or a ledger, mixes up two entities that shared an ID after a merge, the case DES-0007 names. (Matt, 2026-11-30) |
+| R5 | Renaming an entity read from a CSV file, or an ID a CSV cell names, is refused, naming the file, since Provenance never writes those files (DES-0053). `--include-csv` rewrites the file anyway. (Matt, 2026-11-30) |
+| R6 | REQ-0015 (released IDs frozen) waits for `release tag`, which adds the refusal. |
+| R7 | `diff` pairs entities by uid, so a rename shows as one entity renamed. |
+
+**The uid**
+
+| # | Decision |
+| --- | --- |
+| U1 | Every Markdown entity has `uid:` in its frontmatter, written once and never changed. `fmt` writes it into a file that has none (Matt, 2026-11-30), so `fmt` now adds a value as well as formatting (DES-0038). The uid is derived from the component code, the file's path and its bytes when `fmt` first writes it, so the same file gives the same uid (Rule 6), and two branches' `REQ-0005` give two. A row of a CSV file has none: its identity is its ID column, as its source system keeps it (DES-0053). |
+| U2 | A Markdown entity without a uid is an error, `content/missing-uid`, at its `id:` line; `fmt` fixes it. |
+| U3 | Two entities with one uid is an error, `content/duplicate-uid`, naming both; the newer one, by history, is the copy. The fix is to delete the copy's `uid:` and run `fmt`. |
+| U4 | An entity whose ID is unchanged from the base but whose uid differs, because it was edited or deleted and written again, is an error, `content/uid-changed`. The base is HEAD's first parent, the target branch's tip on a pull request's merge commit, or HEAD for the working tree; two commits of history are enough. It fires on the change that made it, so it is fixed by reverting, and never sticks to `main`. No flag overrides it: no legitimate change needs a new uid. |
+| U5 | An ID and its uid gone, and an entity of the same type and values added under a new ID and uid in one change, is a warning, `content/unrecorded-rename` (N): a hand rename that changed the uid too. |
+| U6 | The uid is part of the content hash, so signatures (`sign`) cover it. |
+
+**Tasks**
+
+| Task | What |
+| --- | --- |
+| E11.1 Design | A new DES for the uid (U1–U6); DES-0007, DES-0008, DES-0038 and DES-0058 amended; REQ-0014 to "one change"; R1–R7 decided |
+| E11.2 The uid | `fmt` writes it; `content/missing-uid` and `content/duplicate-uid`; the example and the DDF gain uids with `fmt --all`, each its own PR |
+| E11.3 History follows the uid | `changes`, export stamps and `diff` keyed by uid, by ID before a file had one; `content/uid-changed` and `content/unrecorded-rename` |
+| E11.4 The reference index | Every place an ID is written, with its file and line, from what the parsers already record; plain-text mentions found apart |
+| E11.5 `rename` | The command: each reference rewritten in place, so nothing else in a file changes; file renames; `--check`; the R1, R3 and R5 flags; refusals and exit codes |
+| E11.6 Close-out | A rename in the example as acceptance (`validate` clean, `diff` shows it, its evidence still stale); docs; release |
+
 ## Later epics (outline)
 
 Detailed task breakdowns are written when the preceding epic closes. Proposed
@@ -2485,9 +2546,9 @@ order after Epic 2, with the reason it comes where it does:
    documents (query blocks, query fields, counts, templates) and rules;
    a change in coverage between refs is `diff`'s.
 8. **`diff`** — Epic 9, detailed above (closed 2026-11-19).
-9. **History in rules** — Epic 10, detailed above (agreed 2026-11-20). Before `sign` and
+9. **History in rules** — Epic 10, detailed above (closed 2026-11-30). Before `sign` and
    `release tag`, whose rules (REQ-0115, REQ-0051) are built on it.
-10. **`rename`** — ID rewrite across links, wikilinks, tagged references,
+10. **`rename`** — Epic 11, with stable identity, detailed above (proposed 2026-11-30). ID rewrite across links, wikilinks, tagged references,
    query filters and query fields.
 11. **`verify artifact`** — against the E1.14 manifest; includes deciding how
    the manifest itself is signed.
