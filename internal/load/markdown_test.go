@@ -15,20 +15,27 @@ func entityFile(id, typ string) string {
 }
 
 // The Markdown source reads every .md file (any case) outside .git, the
-// configuration folders at the root and the skipped folders; a file
+// configuration folders at the root, the skipped folders and other
+// checkouts (a nested clone, a linked worktree or a submodule); a file
 // without frontmatter is not an entity. Its files are the entity files.
 func TestMarkdownWalk(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"REQ/REQ-0002.md":           entityFile("REQ-0002", "Requirement"),
-		"REQ/REQ-0001.md":           entityFile("REQ-0001", "Requirement"),
-		"USR/deep/USR-0001.MD":      entityFile("USR-0001", "UserNeed"),
-		"README.md":                 "# not an entity\n",
-		"REQ/notes.txt":             entityFile("TXT-1", "Ignored"),
-		"DOC/templates/DOC-0001.md": entityFile("DOC-0001", "Document"), // only skipped at the root
-		".git/x.md":                 entityFile("GIT-1", "Ignored"),
-		"sub/.git/x.md":             entityFile("GIT-2", "Ignored"),
-		"_site/copy.md":             entityFile("REQ-0001", "Requirement"),
+		"REQ/REQ-0002.md":                      entityFile("REQ-0002", "Requirement"),
+		"REQ/REQ-0001.md":                      entityFile("REQ-0001", "Requirement"),
+		"USR/deep/USR-0001.MD":                 entityFile("USR-0001", "UserNeed"),
+		"README.md":                            "# not an entity\n",
+		"REQ/notes.txt":                        entityFile("TXT-1", "Ignored"),
+		"DOC/templates/DOC-0001.md":            entityFile("DOC-0001", "Document"), // only skipped at the root
+		".git/x.md":                            entityFile("GIT-1", "Ignored"),
+		"sub/.git/x.md":                        entityFile("GIT-2", "Ignored"),
+		"sub/REQ-0001.md":                      entityFile("REQ-0001", "Requirement"), // a nested clone
+		".claude/worktrees/wt/.git":            "gitdir: ../../../.git/worktrees/wt\n",
+		".claude/worktrees/wt/REQ/REQ-0001.md": entityFile("REQ-0001", "Requirement"),
+		"lib/mod/.git":                         "gitdir: ../../.git/modules/mod\n",
+		"lib/mod/REQ-0002.md":                  entityFile("REQ-0002", "Requirement"),
+		"lib/REQ-0003.md":                      entityFile("REQ-0003", "Requirement"), // beside a checkout, read
+		"_site/copy.md":                        entityFile("REQ-0001", "Requirement"),
 	}
 	for _, d := range entity.ConfigDirs {
 		files[d+"/x.md"] = entityFile("CFG-"+d, "Ignored")
@@ -42,11 +49,11 @@ func TestMarkdownWalk(t *testing.T) {
 	for _, e := range l.Entities {
 		ids = append(ids, e.ID+"="+e.Path)
 	}
-	want := "DOC-0001=DOC/templates/DOC-0001.md REQ-0001=REQ/REQ-0001.md REQ-0002=REQ/REQ-0002.md USR-0001=USR/deep/USR-0001.MD"
+	want := "DOC-0001=DOC/templates/DOC-0001.md REQ-0001=REQ/REQ-0001.md REQ-0002=REQ/REQ-0002.md REQ-0003=lib/REQ-0003.md USR-0001=USR/deep/USR-0001.MD"
 	if got := strings.Join(slices.Sorted(slices.Values(ids)), " "); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
-	if got := strings.Join(newContent(l.Files, nil).files, " "); got != "DOC/templates/DOC-0001.md REQ/REQ-0001.md REQ/REQ-0002.md USR/deep/USR-0001.MD" {
+	if got := strings.Join(newContent(l.Files, nil).files, " "); got != "DOC/templates/DOC-0001.md REQ/REQ-0001.md REQ/REQ-0002.md USR/deep/USR-0001.MD lib/REQ-0003.md" {
 		t.Errorf("files %s", got)
 	}
 }
