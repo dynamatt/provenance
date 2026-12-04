@@ -113,7 +113,9 @@ func Read(rp *repo.Repo, skip ...string) (*Result, error) {
 	if len(problems) > 0 {
 		srcs = slices.DeleteFunc(srcs, func(src Source) bool { _, ok := src.(csvSource); return ok })
 	}
-	if err := res.read(fsys, srcs, relSkip(rp.Root, skip)); err != nil {
+	// The folders .component ignores are skipped as the output folder is
+	// (DES-0005).
+	if err := res.read(fsys, srcs, append(relSkip(rp.Root, skip), rp.Component.Ignore...), rp.Component); err != nil {
 		return nil, err
 	}
 	for _, p := range problems {
@@ -169,7 +171,7 @@ func ContentOf(rp *repo.Repo, skip ...string) (history.Content, error) {
 // read runs every source, in order, keeping the first entity of each ID.
 // An ID two sources both hold is a content/duplicate-id problem, as two
 // files of one source holding it are.
-func (r *Result) read(fsys fs.FS, srcs []Source, skip []string) error {
+func (r *Result) read(fsys fs.FS, srcs []Source, skip []string, c repo.Component) error {
 	var files []string
 	byID := map[string]*entity.Entity{}
 	across := map[string][]*entity.DuplicateIDError{}
@@ -202,7 +204,7 @@ func (r *Result) read(fsys fs.FS, srcs []Source, skip []string) error {
 		r.Problems = append(r.Problems, duplicates(across[id])...)
 	}
 	slices.SortFunc(r.Parsed, func(a, b *entity.Entity) int { return strings.Compare(a.ID, b.ID) })
-	r.content = newContent(files, srcs)
+	r.content = newContent(files, srcs, c)
 	return nil
 }
 

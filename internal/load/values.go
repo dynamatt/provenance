@@ -10,6 +10,7 @@ import (
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/model"
+	"github.com/dynamatt/provenance/internal/repo"
 	"github.com/dynamatt/provenance/internal/schema"
 )
 
@@ -181,7 +182,13 @@ func (v *values) read(ver history.Version) (*version, error) {
 	if s != nil {
 		srcs = sources(s)
 	}
+	// The folders the version's own .component ignores hold no entities;
+	// a .component that doesn't read ignores none.
+	c, _ := repo.ReadComponent(ver.FS)
 	for _, p := range ver.Paths {
+		if c.Ignored(p) {
+			continue
+		}
 		data := func() ([]byte, error) { return fs.ReadFile(ver.FS, p) }
 		for _, src := range srcs {
 			ents, ok, err := src.Parse(p, data)

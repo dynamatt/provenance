@@ -1011,6 +1011,25 @@ cd .claude/worktrees/wt
 expect 0 '^0 errors, 3 warnings$' "$PROV" validate
 cd "$EXAMPLE_DIR"
 
+# .component's ignore: names folders Provenance does not read (DES-0005).
+# A drafts/ folder of copies, one with broken frontmatter, fails validate
+# and fmt; ignored, the example validates, formats and exports as it did.
+git clone -q "file://$EXAMPLE_DIR" "$WORK/ignore" 2>/dev/null
+cd "$WORK/ignore"
+mkdir -p drafts/old
+cp REQ/REQ-0001.md drafts/
+printf -- '---\nid: [\n---\n' >drafts/old/broken.md
+expect 1 '^drafts/REQ-0001\.md:[0-9]+: error \[content/duplicate-id\] '  "$PROV" validate
+expect 1 'drafts/old/broken\.md'                                          "$PROV" fmt --all --check
+printf 'ignore:\n  - drafts/\n' >>.component
+expect 0 '^0 errors, 3 warnings$'   "$PROV" validate
+expect 0 ''                         "$PROV" fmt --all --check
+expect 0 '^exported website to _site$' "$PROV" export website
+expect 1 ''                         test -e _site/entities/broken.html
+printf '  - ../outside\n' >>.component
+expect 2 '^validate: \.component:[0-9]+: ignore: "\.\./outside" is not inside the repository' "$PROV" validate
+cd "$EXAMPLE_DIR"
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures acceptance step(s) failed"
 	exit 1
