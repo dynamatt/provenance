@@ -7,7 +7,7 @@ This folder shows each way one can fail.
 
 ```bash
 make build
-bin/provenance validate --path testdata/violations/core           # 70 errors, 9 warnings
+bin/provenance validate --path testdata/violations/core           # 77 errors, 9 warnings
 bin/provenance validate --path testdata/violations/broken-schema  # 4 errors
 ```
 
@@ -18,24 +18,31 @@ The expected reports are `testdata/validate/violations-core.txt` and
 
 - `core/` is a repository holding every check but one.
   - `cases/<rule>/` holds one check. `cases/schema-required/` is
-    `schema/required`. In each folder:
-    - `class.md` is an `ErrorClass` entity: the rule, its severity and its
-      examples, each a file marked `violation` or `clean`.
-    - `violation*.md` and `clean.md` are the entity examples.
+    `schema/required`. In each folder, every file named for the folder,
+    since an entity's identity is its file's name, whatever its folder
+    (DES-0059), and two files named alike would be one identity:
+    - `<rule>.md` is an `ErrorClass` entity: the rule, its severity and
+      its examples, each a file marked `violation` or `clean`.
+    - `<rule>-violation*.md` and `<rule>-clean.md` are the entity
+      examples.
+    - A check that compares the working tree with HEAD
+      (`content/identity-changed`) can't be shown by a committed file:
+      its class says `working_tree: true` and lists no examples, and its
+      tests are elsewhere.
   - A CSV example (`violation.csv`, `clean.csv`) is a type's source
     file, its type declared in `schema/` and named for its case
     (`schema/CsvRowViolation.yaml`).
   - The examples that can't be entities are in `schema/`, `templates/`
     and `rules/`,
     named for their case (`schema/FormulaViolation.yaml`,
-    `schema/FormulaClean.yaml`), and the `class.md` lists them.
+    `schema/FormulaClean.yaml`), and the class file lists them.
   - Most entity examples are `Widget`s (`schema/Widget.yaml`), which has
     a field of each kind.
 - `broken-schema/` is a repository for `schema/file`. A schema that can't
   be loaded stops every check made against it, so it can't share a
   repository with them. Its `ErrorClass` is in `core/cases/schema-file/`.
 
-Example paths in `class.md` are relative to this folder (`core/…`,
+Example paths in a class file are relative to this folder (`core/…`,
 `broken-schema/…`).
 
 ## What the tests hold it to
@@ -56,8 +63,8 @@ Example paths in `class.md` are relative to this folder (`core/…`,
 
 When validate gets a new check:
 
-1. Add `core/cases/<rule>/` with a `class.md` (the next `ERR-NNNN`), a
-   `violation.md` and a `clean.md`. Use the next free `WID-NNNN`, or put the
+1. Add `core/cases/<rule>/` with a `<rule>.md` (the next `ERR-NNNN`), a
+   `<rule>-violation.md` and a `<rule>-clean.md`. Use the next free `WID-NNNN`, or put the
    example in `schema/`, `templates/` or `rules/` if it can't be an
    entity. A clean rule file must match nothing, or it reports the
    entities it matches.

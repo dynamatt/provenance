@@ -6,7 +6,7 @@
       "severity": "error",
       "message": "a caption must come right after the figure, table, equation or embed it captions",
       "entity": "WID-0030",
-      "path": "cases/content-caption/violation.md",
+      "path": "cases/content-caption/content-caption-violation.md",
       "line": 8
     },
     {
@@ -14,15 +14,15 @@
       "severity": "error",
       "message": "caption: did not find expected ',' or ']'",
       "entity": "WID-0030",
-      "path": "cases/content-caption/violation.md",
+      "path": "cases/content-caption/content-caption-violation.md",
       "line": 16
     },
     {
       "rule": "content/caption",
       "severity": "error",
-      "message": "caption id \"twice\" is used twice on one page (first at cases/content-caption/violation.md:22)",
+      "message": "caption id \"twice\" is used twice on one page (first at cases/content-caption/content-caption-violation.md:22)",
       "entity": "WID-0030",
-      "path": "cases/content-caption/violation.md",
+      "path": "cases/content-caption/content-caption-violation.md",
       "line": 30
     },
     {
@@ -60,17 +60,33 @@
     {
       "rule": "content/duplicate-id",
       "severity": "error",
-      "message": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/violation-b.md",
+      "message": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/content-duplicate-id-violation-b.md",
       "entity": "WID-0004",
-      "path": "cases/content-duplicate-id/violation-a.md",
+      "path": "cases/content-duplicate-id/content-duplicate-id-violation-a.md",
       "line": 2
     },
     {
       "rule": "content/duplicate-id",
       "severity": "error",
-      "message": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/violation-a.md",
+      "message": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/content-duplicate-id-violation-a.md",
       "entity": "WID-0004",
-      "path": "cases/content-duplicate-id/violation-b.md",
+      "path": "cases/content-duplicate-id/content-duplicate-id-violation-b.md",
+      "line": 2
+    },
+    {
+      "rule": "content/duplicate-identity",
+      "severity": "error",
+      "message": "identity 0123456789ab is also that of cases/content-duplicate-identity/b/0123456789ab.md (WID-0048): rename the copy, or delete its name and run fmt, which names a new file by its contents",
+      "entity": "WID-0047",
+      "path": "cases/content-duplicate-identity/a/0123456789ab.md",
+      "line": 2
+    },
+    {
+      "rule": "content/duplicate-identity",
+      "severity": "error",
+      "message": "identity 0123456789ab is also that of cases/content-duplicate-identity/a/0123456789ab.md (WID-0047): rename the copy, or delete its name and run fmt, which names a new file by its contents",
+      "entity": "WID-0048",
+      "path": "cases/content-duplicate-identity/b/0123456789ab.md",
       "line": 2
     },
     {
@@ -78,7 +94,7 @@
       "severity": "error",
       "message": "embed cycle WID-0035 → WID-0034 → WID-0035",
       "entity": "WID-0034",
-      "path": "cases/content-embed-cycle/violation-a.md",
+      "path": "cases/content-embed-cycle/content-embed-cycle-violation-a.md",
       "line": 6
     },
     {
@@ -86,7 +102,7 @@
       "severity": "error",
       "message": "embed cycle WID-0034 → WID-0035 → WID-0034",
       "entity": "WID-0035",
-      "path": "cases/content-embed-cycle/violation-b.md",
+      "path": "cases/content-embed-cycle/content-embed-cycle-violation-b.md",
       "line": 6
     },
     {
@@ -94,7 +110,7 @@
       "severity": "error",
       "message": "![[WID-0033]] is inside running text, so it is shown as a reference: an embed must stand on its own line",
       "entity": "WID-0032",
-      "path": "cases/content-embed/violation.md",
+      "path": "cases/content-embed/content-embed-violation.md",
       "line": 6
     },
     {
@@ -102,7 +118,7 @@
       "severity": "warning",
       "message": "not in canonical form; provenance fmt rewrites it",
       "entity": "WID-0041",
-      "path": "cases/content-format/violation.md",
+      "path": "cases/content-format/content-format-violation.md",
       "line": 2
     },
     {
@@ -134,7 +150,7 @@
       "severity": "error",
       "message": "image assets/missing.png does not exist",
       "entity": "WID-0028",
-      "path": "cases/content-image/violation.md",
+      "path": "cases/content-image/content-image-violation.md",
       "line": 6
     },
     {
@@ -142,7 +158,7 @@
       "severity": "error",
       "message": "image https://example.com/figure.png: images must be files in the repository, not URLs, so the site works offline",
       "entity": "WID-0028",
-      "path": "cases/content-image/violation.md",
+      "path": "cases/content-image/content-image-violation.md",
       "line": 8
     },
     {
@@ -150,7 +166,7 @@
       "severity": "error",
       "message": "image ../../../outside.png is outside the repository",
       "entity": "WID-0028",
-      "path": "cases/content-image/violation.md",
+      "path": "cases/content-image/content-image-violation.md",
       "line": 10
     },
     {
@@ -158,7 +174,7 @@
       "severity": "error",
       "message": "image assets/figure.bmp: the website export does not support this format (supported: .gif, .jpeg, .jpg, .png, .svg, .webp)",
       "entity": "WID-0028",
-      "path": "cases/content-image/violation.md",
+      "path": "cases/content-image/content-image-violation.md",
       "line": 12
     },
     {
@@ -166,15 +182,15 @@
       "severity": "error",
       "message": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)",
       "entity": "WID-0026",
-      "path": "cases/content-query/violation.md",
+      "path": "cases/content-query/content-query-violation.md",
       "line": 10
     },
     {
       "rule": "content/tag",
       "severity": "error",
-      "message": "#setup is used twice in WID-0043 (first at cases/content-tag/violation.md:6): tags and caption ids must be unique within an entity",
+      "message": "#setup is used twice in WID-0043 (first at cases/content-tag/content-tag-violation.md:6): tags and caption ids must be unique within an entity",
       "entity": "WID-0043",
-      "path": "cases/content-tag/violation.md",
+      "path": "cases/content-tag/content-tag-violation.md",
       "line": 8
     },
     {
@@ -182,7 +198,7 @@
       "severity": "error",
       "message": "tag {#Bad_Tag}: use lower-case letters, digits and '-'",
       "entity": "WID-0043",
-      "path": "cases/content-tag/violation.md",
+      "path": "cases/content-tag/content-tag-violation.md",
       "line": 10
     },
     {
@@ -190,7 +206,7 @@
       "severity": "error",
       "message": "tag {#status} is named like a field of Widget, so [[WID-0043#status]] would show the field",
       "entity": "WID-0043",
-      "path": "cases/content-tag/violation.md",
+      "path": "cases/content-tag/content-tag-violation.md",
       "line": 12
     },
     {
@@ -198,7 +214,7 @@
       "severity": "error",
       "message": "{#unordered}: a tag on an unordered list item: it has no number to show",
       "entity": "WID-0043",
-      "path": "cases/content-tag/violation.md",
+      "path": "cases/content-tag/content-tag-violation.md",
       "line": 14
     },
     {
@@ -206,7 +222,7 @@
       "severity": "error",
       "message": "{#paragraph}: a tag goes at the end of a heading or of an ordered list item's first paragraph",
       "entity": "WID-0043",
-      "path": "cases/content-tag/violation.md",
+      "path": "cases/content-tag/content-tag-violation.md",
       "line": 16
     },
     {
@@ -214,7 +230,7 @@
       "severity": "error",
       "message": "query block: unknown template \"no-such-template\": there is no templates/no-such-template.tmpl (named templates: spare, widget-row)",
       "entity": "WID-0039",
-      "path": "cases/content-template/violation.md",
+      "path": "cases/content-template/content-template-violation.md",
       "line": 8
     },
     {
@@ -222,7 +238,7 @@
       "severity": "error",
       "message": "mermaid block: this version of Provenance cannot render it, so it would be published as its source",
       "entity": "WID-0037",
-      "path": "cases/content-unrendered-block/violation.md",
+      "path": "cases/content-unrendered-block/content-unrendered-block-violation.md",
       "line": 6
     },
     {
@@ -230,7 +246,7 @@
       "severity": "error",
       "message": "drawio block: this version of Provenance cannot render it, so it would be published as its source",
       "entity": "WID-0037",
-      "path": "cases/content-unrendered-block/violation.md",
+      "path": "cases/content-unrendered-block/content-unrendered-block-violation.md",
       "line": 10
     },
     {
@@ -238,7 +254,7 @@
       "severity": "error",
       "message": "[[WID-0023#colour]]: WID-0023 has no field, tag or caption \"colour\"",
       "entity": "WID-0022",
-      "path": "cases/links-reference/violation.md",
+      "path": "cases/links-reference/links-reference-violation.md",
       "line": 6
     },
     {
@@ -246,7 +262,7 @@
       "severity": "error",
       "message": "[[#nowhere]]: WID-0022 has no field, tag or caption \"nowhere\"",
       "entity": "WID-0022",
-      "path": "cases/links-reference/violation.md",
+      "path": "cases/links-reference/links-reference-violation.md",
       "line": 10
     },
     {
@@ -254,7 +270,7 @@
       "severity": "error",
       "message": "[[#scope:short]]: unknown mode \"short\" (full, number, title or long)",
       "entity": "WID-0022",
-      "path": "cases/links-reference/violation.md",
+      "path": "cases/links-reference/links-reference-violation.md",
       "line": 10
     },
     {
@@ -262,7 +278,7 @@
       "severity": "error",
       "message": "[[WID-0023#title:number]]: \"title\" is a field of Widget, which takes no mode: a mode is for a tag or caption",
       "entity": "WID-0022",
-      "path": "cases/links-reference/violation.md",
+      "path": "cases/links-reference/links-reference-violation.md",
       "line": 10
     },
     {
@@ -270,8 +286,24 @@
       "severity": "error",
       "message": "parent: ERR-0019 is of type ErrorClass, but parent links only to Widget",
       "entity": "WID-0024",
-      "path": "cases/links-target-type/violation.md",
+      "path": "cases/links-target-type/links-target-type-violation.md",
       "line": 5
+    },
+    {
+      "rule": "links/unresolved",
+      "severity": "error",
+      "message": "uses: no entity WID-9999",
+      "entity": "WID-0020",
+      "path": "cases/links-unresolved/links-unresolved-violation.md",
+      "line": 7
+    },
+    {
+      "rule": "links/unresolved",
+      "severity": "error",
+      "message": "[[WID-9998]]: no entity WID-9998",
+      "entity": "WID-0020",
+      "path": "cases/links-unresolved/links-unresolved-violation.md",
+      "line": 9
     },
     {
       "rule": "links/unresolved",
@@ -290,27 +322,11 @@
       "line": 2
     },
     {
-      "rule": "links/unresolved",
-      "severity": "error",
-      "message": "uses: no entity WID-9999",
-      "entity": "WID-0020",
-      "path": "cases/links-unresolved/violation.md",
-      "line": 7
-    },
-    {
-      "rule": "links/unresolved",
-      "severity": "error",
-      "message": "[[WID-9998]]: no entity WID-9998",
-      "entity": "WID-0020",
-      "path": "cases/links-unresolved/violation.md",
-      "line": 9
-    },
-    {
       "rule": "schema/abstract-type",
       "severity": "error",
       "message": "type AbstractPart is abstract: it has no entities of its own; give the entity one of the types extending it (ConcretePart)",
       "entity": "PRT-0001",
-      "path": "cases/schema-abstract-type/violation.md",
+      "path": "cases/schema-abstract-type/schema-abstract-type-violation.md",
       "line": 3
     },
     {
@@ -318,7 +334,7 @@
       "severity": "error",
       "message": "score is calculated (weight * 2); it cannot be written in the file",
       "entity": "WID-0010",
-      "path": "cases/schema-calculated-set/violation.md",
+      "path": "cases/schema-calculated-set/schema-calculated-set-violation.md",
       "line": 6
     },
     {
@@ -326,8 +342,24 @@
       "severity": "error",
       "message": "steps row 1: double is calculated (n * 2); it cannot be written in the file",
       "entity": "WID-0010",
-      "path": "cases/schema-calculated-set/violation.md",
+      "path": "cases/schema-calculated-set/schema-calculated-set-violation.md",
       "line": 9
+    },
+    {
+      "rule": "schema/enum-value",
+      "severity": "error",
+      "message": "status: \"aproved\" is not one of Status: draft, approved",
+      "entity": "WID-0014",
+      "path": "cases/schema-enum-value/schema-enum-value-violation.md",
+      "line": 5
+    },
+    {
+      "rule": "schema/enum-value",
+      "severity": "error",
+      "message": "tags item 2: \"final\" is not one of Status: draft, approved",
+      "entity": "WID-0014",
+      "path": "cases/schema-enum-value/schema-enum-value-violation.md",
+      "line": 8
     },
     {
       "rule": "schema/enum-value",
@@ -338,20 +370,12 @@
       "line": 2
     },
     {
-      "rule": "schema/enum-value",
+      "rule": "schema/id-format",
       "severity": "error",
-      "message": "status: \"aproved\" is not one of Status: draft, approved",
-      "entity": "WID-0014",
-      "path": "cases/schema-enum-value/violation.md",
-      "line": 5
-    },
-    {
-      "rule": "schema/enum-value",
-      "severity": "error",
-      "message": "tags item 2: \"final\" is not one of Status: draft, approved",
-      "entity": "WID-0014",
-      "path": "cases/schema-enum-value/violation.md",
-      "line": 8
+      "message": "ID WID-7 is not WID-NNNN, the form of a Widget ID",
+      "entity": "WID-7",
+      "path": "cases/schema-id-format/schema-id-format-violation.md",
+      "line": 2
     },
     {
       "rule": "schema/id-format",
@@ -370,12 +394,28 @@
       "line": 2
     },
     {
-      "rule": "schema/id-format",
+      "rule": "schema/invalid-value",
       "severity": "error",
-      "message": "ID WID-7 is not WID-NNNN, the form of a Widget ID",
-      "entity": "WID-7",
-      "path": "cases/schema-id-format/violation.md",
-      "line": 2
+      "message": "due: not a date (YYYY-MM-DD), got 2026-13-04",
+      "entity": "WID-0016",
+      "path": "cases/schema-invalid-value/schema-invalid-value-violation.md",
+      "line": 5
+    },
+    {
+      "rule": "schema/invalid-value",
+      "severity": "error",
+      "message": "weight: not a number, got heavy",
+      "entity": "WID-0016",
+      "path": "cases/schema-invalid-value/schema-invalid-value-violation.md",
+      "line": 6
+    },
+    {
+      "rule": "schema/invalid-value",
+      "severity": "error",
+      "message": "steps row 1: n: not a number, got one",
+      "entity": "WID-0016",
+      "path": "cases/schema-invalid-value/schema-invalid-value-violation.md",
+      "line": 8
     },
     {
       "rule": "schema/invalid-value",
@@ -402,36 +442,20 @@
       "line": 2
     },
     {
-      "rule": "schema/invalid-value",
-      "severity": "error",
-      "message": "due: not a date (YYYY-MM-DD), got 2026-13-04",
-      "entity": "WID-0016",
-      "path": "cases/schema-invalid-value/violation.md",
-      "line": 5
-    },
-    {
-      "rule": "schema/invalid-value",
-      "severity": "error",
-      "message": "weight: not a number, got heavy",
-      "entity": "WID-0016",
-      "path": "cases/schema-invalid-value/violation.md",
-      "line": 6
-    },
-    {
-      "rule": "schema/invalid-value",
-      "severity": "error",
-      "message": "steps row 1: n: not a number, got one",
-      "entity": "WID-0016",
-      "path": "cases/schema-invalid-value/violation.md",
-      "line": 8
-    },
-    {
       "rule": "schema/list-row",
       "severity": "error",
       "message": "steps row 1: no sub-field \"size\" (sub-fields: n)",
       "entity": "WID-0018",
-      "path": "cases/schema-list-row/violation.md",
+      "path": "cases/schema-list-row/schema-list-row-violation.md",
       "line": 7
+    },
+    {
+      "rule": "schema/query",
+      "severity": "error",
+      "message": "scope: from: QueryReport is not a type scope may select (of: [Widget] in schema/QueryReport.yaml)",
+      "entity": "QRY-0001",
+      "path": "cases/schema-query/schema-query-violation.md",
+      "line": 6
     },
     {
       "rule": "schema/query",
@@ -458,19 +482,11 @@
       "line": 7
     },
     {
-      "rule": "schema/query",
-      "severity": "error",
-      "message": "scope: from: QueryReport is not a type scope may select (of: [Widget] in schema/QueryReport.yaml)",
-      "entity": "QRY-0001",
-      "path": "cases/schema-query/violation.md",
-      "line": 6
-    },
-    {
       "rule": "schema/required",
       "severity": "error",
       "message": "required field title is not set",
       "entity": "WID-0012",
-      "path": "cases/schema-required/violation.md",
+      "path": "cases/schema-required/schema-required-violation.md",
       "line": 2
     },
     {
@@ -478,7 +494,7 @@
       "severity": "error",
       "message": "steps row 2: required sub-field n is not set",
       "entity": "WID-0012",
-      "path": "cases/schema-required/violation.md",
+      "path": "cases/schema-required/schema-required-violation.md",
       "line": 6
     },
     {
@@ -486,7 +502,7 @@
       "severity": "error",
       "message": "notes is the Markdown body below the frontmatter, not a frontmatter field",
       "entity": "WID-0008",
-      "path": "cases/schema-unknown-field/violation.md",
+      "path": "cases/schema-unknown-field/schema-unknown-field-violation.md",
       "line": 5
     },
     {
@@ -494,7 +510,7 @@
       "severity": "error",
       "message": "Widget has no field \"colour\" (fields: title, status, due, weight, tags, steps, parent, uses)",
       "entity": "WID-0008",
-      "path": "cases/schema-unknown-field/violation.md",
+      "path": "cases/schema-unknown-field/schema-unknown-field-violation.md",
       "line": 6
     },
     {
@@ -502,7 +518,7 @@
       "severity": "error",
       "message": "used_by is derived from Widget.uses, set on the linking entity; a Widget does not store it",
       "entity": "WID-0008",
-      "path": "cases/schema-unknown-field/violation.md",
+      "path": "cases/schema-unknown-field/schema-unknown-field-violation.md",
       "line": 7
     },
     {
@@ -510,7 +526,7 @@
       "severity": "error",
       "message": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)",
       "entity": "GAD-0001",
-      "path": "cases/schema-unknown-type/violation.md",
+      "path": "cases/schema-unknown-type/schema-unknown-type-violation.md",
       "line": 3
     },
     {
@@ -675,7 +691,7 @@
     }
   ],
   "summary": {
-    "errors": 75,
+    "errors": 77,
     "warnings": 9,
     "rules_skipped": 0
   }

@@ -48,7 +48,7 @@ type errorClass struct {
 	// WorkingTree marks a check that compares the working tree with
 	// HEAD, which no committed example can show.
 	WorkingTree bool `yaml:"working_tree"`
-	Examples []struct {
+	Examples    []struct {
 		File   string `yaml:"file"`
 		Expect string `yaml:"expect"`
 	} `yaml:"examples"`

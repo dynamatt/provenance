@@ -46,6 +46,15 @@
               }
             },
             {
+              "id": "content/duplicate-identity",
+              "shortDescription": {
+                "text": "Two entities with one identity"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "content/embed",
               "shortDescription": {
                 "text": "An embed inside running text"
@@ -79,6 +88,15 @@
               },
               "defaultConfiguration": {
                 "level": "error"
+              }
+            },
+            {
+              "id": "content/identity-changed",
+              "shortDescription": {
+                "text": "An entity file renamed by hand since HEAD"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
               }
             },
             {
@@ -544,7 +562,7 @@
       "results": [
         {
           "ruleId": "requirement-verified",
-          "ruleIndex": 55,
+          "ruleIndex": 57,
           "level": "warning",
           "message": {
             "text": "requirement missing verification"
@@ -568,7 +586,7 @@
         },
         {
           "ruleId": "evidence-after-approval",
-          "ruleIndex": 46,
+          "ruleIndex": 48,
           "level": "warning",
           "message": {
             "text": "run or justified before the protocol's latest approval"
@@ -592,7 +610,7 @@
         },
         {
           "ruleId": "evidence-current",
-          "ruleIndex": 48,
+          "ruleIndex": 50,
           "level": "warning",
           "message": {
             "text": "the protocol it executed has changed since it was run or justified"

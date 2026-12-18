@@ -46,6 +46,15 @@
               }
             },
             {
+              "id": "content/duplicate-identity",
+              "shortDescription": {
+                "text": "Two entities with one identity"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "content/embed",
               "shortDescription": {
                 "text": "An embed inside running text"
@@ -79,6 +88,15 @@
               },
               "defaultConfiguration": {
                 "level": "error"
+              }
+            },
+            {
+              "id": "content/identity-changed",
+              "shortDescription": {
+                "text": "An entity file renamed by hand since HEAD"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
               }
             },
             {
@@ -466,7 +484,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-caption/violation.md",
+                  "uri": "cases/content-caption/content-caption-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -490,7 +508,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-caption/violation.md",
+                  "uri": "cases/content-caption/content-caption-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -508,13 +526,13 @@
           "ruleIndex": 0,
           "level": "error",
           "message": {
-            "text": "caption id \"twice\" is used twice on one page (first at cases/content-caption/violation.md:22)"
+            "text": "caption id \"twice\" is used twice on one page (first at cases/content-caption/content-caption-violation.md:22)"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-caption/violation.md",
+                  "uri": "cases/content-caption/content-caption-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -616,13 +634,13 @@
           "ruleIndex": 3,
           "level": "error",
           "message": {
-            "text": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/violation-b.md"
+            "text": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/content-duplicate-id-violation-b.md"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-duplicate-id/violation-a.md",
+                  "uri": "cases/content-duplicate-id/content-duplicate-id-violation-a.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -640,13 +658,13 @@
           "ruleIndex": 3,
           "level": "error",
           "message": {
-            "text": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/violation-a.md"
+            "text": "duplicate entity ID WID-0004, also in cases/content-duplicate-id/content-duplicate-id-violation-a.md"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-duplicate-id/violation-b.md",
+                  "uri": "cases/content-duplicate-id/content-duplicate-id-violation-b.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -660,8 +678,56 @@
           }
         },
         {
+          "ruleId": "content/duplicate-identity",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "identity 0123456789ab is also that of cases/content-duplicate-identity/b/0123456789ab.md (WID-0048): rename the copy, or delete its name and run fmt, which names a new file by its contents"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/content-duplicate-identity/a/0123456789ab.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0047"
+          }
+        },
+        {
+          "ruleId": "content/duplicate-identity",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "identity 0123456789ab is also that of cases/content-duplicate-identity/a/0123456789ab.md (WID-0047): rename the copy, or delete its name and run fmt, which names a new file by its contents"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/content-duplicate-identity/b/0123456789ab.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0048"
+          }
+        },
+        {
           "ruleId": "content/embed-cycle",
-          "ruleIndex": 5,
+          "ruleIndex": 6,
           "level": "error",
           "message": {
             "text": "embed cycle WID-0035 → WID-0034 → WID-0035"
@@ -670,7 +736,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-embed-cycle/violation-a.md",
+                  "uri": "cases/content-embed-cycle/content-embed-cycle-violation-a.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -685,7 +751,7 @@
         },
         {
           "ruleId": "content/embed-cycle",
-          "ruleIndex": 5,
+          "ruleIndex": 6,
           "level": "error",
           "message": {
             "text": "embed cycle WID-0034 → WID-0035 → WID-0034"
@@ -694,7 +760,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-embed-cycle/violation-b.md",
+                  "uri": "cases/content-embed-cycle/content-embed-cycle-violation-b.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -709,7 +775,7 @@
         },
         {
           "ruleId": "content/embed",
-          "ruleIndex": 4,
+          "ruleIndex": 5,
           "level": "error",
           "message": {
             "text": "![[WID-0033]] is inside running text, so it is shown as a reference: an embed must stand on its own line"
@@ -718,7 +784,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-embed/violation.md",
+                  "uri": "cases/content-embed/content-embed-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -733,7 +799,7 @@
         },
         {
           "ruleId": "content/format",
-          "ruleIndex": 6,
+          "ruleIndex": 7,
           "level": "warning",
           "message": {
             "text": "not in canonical form; provenance fmt rewrites it"
@@ -742,7 +808,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-format/violation.md",
+                  "uri": "cases/content-format/content-format-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -757,7 +823,7 @@
         },
         {
           "ruleId": "content/frontmatter",
-          "ruleIndex": 7,
+          "ruleIndex": 8,
           "level": "error",
           "message": {
             "text": "type CsvRowClean is read from cases/content-csv-row/clean.csv, one entity per row, so this file is not read as an entity"
@@ -781,7 +847,7 @@
         },
         {
           "ruleId": "content/frontmatter",
-          "ruleIndex": 7,
+          "ruleIndex": 8,
           "level": "error",
           "message": {
             "text": "frontmatter has an id but no type, so the file is not read as an entity"
@@ -802,7 +868,7 @@
         },
         {
           "ruleId": "content/frontmatter",
-          "ruleIndex": 7,
+          "ruleIndex": 8,
           "level": "error",
           "message": {
             "text": "invalid frontmatter: did not find expected ',' or ']'"
@@ -823,7 +889,7 @@
         },
         {
           "ruleId": "content/image",
-          "ruleIndex": 8,
+          "ruleIndex": 10,
           "level": "error",
           "message": {
             "text": "image assets/missing.png does not exist"
@@ -832,7 +898,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-image/violation.md",
+                  "uri": "cases/content-image/content-image-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -847,7 +913,7 @@
         },
         {
           "ruleId": "content/image",
-          "ruleIndex": 8,
+          "ruleIndex": 10,
           "level": "error",
           "message": {
             "text": "image https://example.com/figure.png: images must be files in the repository, not URLs, so the site works offline"
@@ -856,7 +922,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-image/violation.md",
+                  "uri": "cases/content-image/content-image-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -871,7 +937,7 @@
         },
         {
           "ruleId": "content/image",
-          "ruleIndex": 8,
+          "ruleIndex": 10,
           "level": "error",
           "message": {
             "text": "image ../../../outside.png is outside the repository"
@@ -880,7 +946,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-image/violation.md",
+                  "uri": "cases/content-image/content-image-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -895,7 +961,7 @@
         },
         {
           "ruleId": "content/image",
-          "ruleIndex": 8,
+          "ruleIndex": 10,
           "level": "error",
           "message": {
             "text": "image assets/figure.bmp: the website export does not support this format (supported: .gif, .jpeg, .jpg, .png, .svg, .webp)"
@@ -904,7 +970,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-image/violation.md",
+                  "uri": "cases/content-image/content-image-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -919,7 +985,7 @@
         },
         {
           "ruleId": "content/query",
-          "ruleIndex": 9,
+          "ruleIndex": 11,
           "level": "error",
           "message": {
             "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)"
@@ -928,7 +994,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-query/violation.md",
+                  "uri": "cases/content-query/content-query-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -943,16 +1009,16 @@
         },
         {
           "ruleId": "content/tag",
-          "ruleIndex": 10,
+          "ruleIndex": 12,
           "level": "error",
           "message": {
-            "text": "#setup is used twice in WID-0043 (first at cases/content-tag/violation.md:6): tags and caption ids must be unique within an entity"
+            "text": "#setup is used twice in WID-0043 (first at cases/content-tag/content-tag-violation.md:6): tags and caption ids must be unique within an entity"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-tag/violation.md",
+                  "uri": "cases/content-tag/content-tag-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -967,7 +1033,7 @@
         },
         {
           "ruleId": "content/tag",
-          "ruleIndex": 10,
+          "ruleIndex": 12,
           "level": "error",
           "message": {
             "text": "tag {#Bad_Tag}: use lower-case letters, digits and '-'"
@@ -976,7 +1042,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-tag/violation.md",
+                  "uri": "cases/content-tag/content-tag-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -991,7 +1057,7 @@
         },
         {
           "ruleId": "content/tag",
-          "ruleIndex": 10,
+          "ruleIndex": 12,
           "level": "error",
           "message": {
             "text": "tag {#status} is named like a field of Widget, so [[WID-0043#status]] would show the field"
@@ -1000,7 +1066,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-tag/violation.md",
+                  "uri": "cases/content-tag/content-tag-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1015,7 +1081,7 @@
         },
         {
           "ruleId": "content/tag",
-          "ruleIndex": 10,
+          "ruleIndex": 12,
           "level": "error",
           "message": {
             "text": "{#unordered}: a tag on an unordered list item: it has no number to show"
@@ -1024,7 +1090,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-tag/violation.md",
+                  "uri": "cases/content-tag/content-tag-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1039,7 +1105,7 @@
         },
         {
           "ruleId": "content/tag",
-          "ruleIndex": 10,
+          "ruleIndex": 12,
           "level": "error",
           "message": {
             "text": "{#paragraph}: a tag goes at the end of a heading or of an ordered list item's first paragraph"
@@ -1048,7 +1114,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-tag/violation.md",
+                  "uri": "cases/content-tag/content-tag-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1063,7 +1129,7 @@
         },
         {
           "ruleId": "content/template",
-          "ruleIndex": 11,
+          "ruleIndex": 13,
           "level": "error",
           "message": {
             "text": "query block: unknown template \"no-such-template\": there is no templates/no-such-template.tmpl (named templates: spare, widget-row)"
@@ -1072,7 +1138,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-template/violation.md",
+                  "uri": "cases/content-template/content-template-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1087,7 +1153,7 @@
         },
         {
           "ruleId": "content/unrendered-block",
-          "ruleIndex": 14,
+          "ruleIndex": 16,
           "level": "error",
           "message": {
             "text": "mermaid block: this version of Provenance cannot render it, so it would be published as its source"
@@ -1096,7 +1162,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-unrendered-block/violation.md",
+                  "uri": "cases/content-unrendered-block/content-unrendered-block-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1111,7 +1177,7 @@
         },
         {
           "ruleId": "content/unrendered-block",
-          "ruleIndex": 14,
+          "ruleIndex": 16,
           "level": "error",
           "message": {
             "text": "drawio block: this version of Provenance cannot render it, so it would be published as its source"
@@ -1120,7 +1186,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/content-unrendered-block/violation.md",
+                  "uri": "cases/content-unrendered-block/content-unrendered-block-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1135,7 +1201,7 @@
         },
         {
           "ruleId": "links/reference",
-          "ruleIndex": 16,
+          "ruleIndex": 18,
           "level": "error",
           "message": {
             "text": "[[WID-0023#colour]]: WID-0023 has no field, tag or caption \"colour\""
@@ -1144,7 +1210,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/links-reference/violation.md",
+                  "uri": "cases/links-reference/links-reference-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1159,7 +1225,7 @@
         },
         {
           "ruleId": "links/reference",
-          "ruleIndex": 16,
+          "ruleIndex": 18,
           "level": "error",
           "message": {
             "text": "[[#nowhere]]: WID-0022 has no field, tag or caption \"nowhere\""
@@ -1168,7 +1234,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/links-reference/violation.md",
+                  "uri": "cases/links-reference/links-reference-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1183,7 +1249,7 @@
         },
         {
           "ruleId": "links/reference",
-          "ruleIndex": 16,
+          "ruleIndex": 18,
           "level": "error",
           "message": {
             "text": "[[#scope:short]]: unknown mode \"short\" (full, number, title or long)"
@@ -1192,7 +1258,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/links-reference/violation.md",
+                  "uri": "cases/links-reference/links-reference-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1207,7 +1273,7 @@
         },
         {
           "ruleId": "links/reference",
-          "ruleIndex": 16,
+          "ruleIndex": 18,
           "level": "error",
           "message": {
             "text": "[[WID-0023#title:number]]: \"title\" is a field of Widget, which takes no mode: a mode is for a tag or caption"
@@ -1216,7 +1282,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/links-reference/violation.md",
+                  "uri": "cases/links-reference/links-reference-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1231,7 +1297,7 @@
         },
         {
           "ruleId": "links/target-type",
-          "ruleIndex": 17,
+          "ruleIndex": 19,
           "level": "error",
           "message": {
             "text": "parent: ERR-0019 is of type ErrorClass, but parent links only to Widget"
@@ -1240,7 +1306,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/links-target-type/violation.md",
+                  "uri": "cases/links-target-type/links-target-type-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1255,7 +1321,55 @@
         },
         {
           "ruleId": "links/unresolved",
-          "ruleIndex": 18,
+          "ruleIndex": 20,
+          "level": "error",
+          "message": {
+            "text": "uses: no entity WID-9999"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/links-unresolved/links-unresolved-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0020"
+          }
+        },
+        {
+          "ruleId": "links/unresolved",
+          "ruleIndex": 20,
+          "level": "error",
+          "message": {
+            "text": "[[WID-9998]]: no entity WID-9998"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/links-unresolved/links-unresolved-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0020"
+          }
+        },
+        {
+          "ruleId": "links/unresolved",
+          "ruleIndex": 20,
           "level": "error",
           "message": {
             "text": "[[WID-9990]]: no entity WID-9990"
@@ -1279,7 +1393,7 @@
         },
         {
           "ruleId": "links/unresolved",
-          "ruleIndex": 18,
+          "ruleIndex": 20,
           "level": "error",
           "message": {
             "text": "uses: no entity WID-9991"
@@ -1302,56 +1416,8 @@
           }
         },
         {
-          "ruleId": "links/unresolved",
-          "ruleIndex": 18,
-          "level": "error",
-          "message": {
-            "text": "uses: no entity WID-9999"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/links-unresolved/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 7
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0020"
-          }
-        },
-        {
-          "ruleId": "links/unresolved",
-          "ruleIndex": 18,
-          "level": "error",
-          "message": {
-            "text": "[[WID-9998]]: no entity WID-9998"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/links-unresolved/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 9
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0020"
-          }
-        },
-        {
           "ruleId": "schema/abstract-type",
-          "ruleIndex": 25,
+          "ruleIndex": 27,
           "level": "error",
           "message": {
             "text": "type AbstractPart is abstract: it has no entities of its own; give the entity one of the types extending it (ConcretePart)"
@@ -1360,7 +1426,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-abstract-type/violation.md",
+                  "uri": "cases/schema-abstract-type/schema-abstract-type-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1375,7 +1441,7 @@
         },
         {
           "ruleId": "schema/calculated-set",
-          "ruleIndex": 26,
+          "ruleIndex": 28,
           "level": "error",
           "message": {
             "text": "score is calculated (weight * 2); it cannot be written in the file"
@@ -1384,7 +1450,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-calculated-set/violation.md",
+                  "uri": "cases/schema-calculated-set/schema-calculated-set-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1399,7 +1465,7 @@
         },
         {
           "ruleId": "schema/calculated-set",
-          "ruleIndex": 26,
+          "ruleIndex": 28,
           "level": "error",
           "message": {
             "text": "steps row 1: double is calculated (n * 2); it cannot be written in the file"
@@ -1408,7 +1474,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-calculated-set/violation.md",
+                  "uri": "cases/schema-calculated-set/schema-calculated-set-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1423,7 +1489,55 @@
         },
         {
           "ruleId": "schema/enum-value",
-          "ruleIndex": 27,
+          "ruleIndex": 29,
+          "level": "error",
+          "message": {
+            "text": "status: \"aproved\" is not one of Status: draft, approved"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-enum-value/schema-enum-value-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0014"
+          }
+        },
+        {
+          "ruleId": "schema/enum-value",
+          "ruleIndex": 29,
+          "level": "error",
+          "message": {
+            "text": "tags item 2: \"final\" is not one of Status: draft, approved"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-enum-value/schema-enum-value-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0014"
+          }
+        },
+        {
+          "ruleId": "schema/enum-value",
+          "ruleIndex": 29,
           "level": "error",
           "message": {
             "text": "tags item 2: \"retired\" is not one of Status: draft, approved"
@@ -1446,56 +1560,32 @@
           }
         },
         {
-          "ruleId": "schema/enum-value",
-          "ruleIndex": 27,
+          "ruleId": "schema/id-format",
+          "ruleIndex": 32,
           "level": "error",
           "message": {
-            "text": "status: \"aproved\" is not one of Status: draft, approved"
+            "text": "ID WID-7 is not WID-NNNN, the form of a Widget ID"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-enum-value/violation.md",
+                  "uri": "cases/schema-id-format/schema-id-format-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
-                  "startLine": 5
+                  "startLine": 2
                 }
               }
             }
           ],
           "properties": {
-            "entity": "WID-0014"
-          }
-        },
-        {
-          "ruleId": "schema/enum-value",
-          "ruleIndex": 27,
-          "level": "error",
-          "message": {
-            "text": "tags item 2: \"final\" is not one of Status: draft, approved"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/schema-enum-value/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 8
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0014"
+            "entity": "WID-7"
           }
         },
         {
           "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleIndex": 32,
           "level": "error",
           "message": {
             "text": "ID two words cannot be used as a page name (letters, digits, '.', '_' and '-' only)"
@@ -1519,7 +1609,7 @@
         },
         {
           "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleIndex": 32,
           "level": "error",
           "message": {
             "text": "ID COMPLAINT-0141 does not start with IDD-, the prefix of a CsvIdViolation ID"
@@ -1542,32 +1632,80 @@
           }
         },
         {
-          "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleId": "schema/invalid-value",
+          "ruleIndex": 33,
           "level": "error",
           "message": {
-            "text": "ID WID-7 is not WID-NNNN, the form of a Widget ID"
+            "text": "due: not a date (YYYY-MM-DD), got 2026-13-04"
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-id-format/violation.md",
+                  "uri": "cases/schema-invalid-value/schema-invalid-value-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
-                  "startLine": 2
+                  "startLine": 5
                 }
               }
             }
           ],
           "properties": {
-            "entity": "WID-7"
+            "entity": "WID-0016"
           }
         },
         {
           "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
+          "ruleIndex": 33,
+          "level": "error",
+          "message": {
+            "text": "weight: not a number, got heavy"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-invalid-value/schema-invalid-value-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0016"
+          }
+        },
+        {
+          "ruleId": "schema/invalid-value",
+          "ruleIndex": 33,
+          "level": "error",
+          "message": {
+            "text": "steps row 1: n: not a number, got one"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-invalid-value/schema-invalid-value-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "WID-0016"
+          }
+        },
+        {
+          "ruleId": "schema/invalid-value",
+          "ruleIndex": 33,
           "level": "error",
           "message": {
             "text": "done: not true or false, got yes"
@@ -1591,7 +1729,7 @@
         },
         {
           "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
+          "ruleIndex": 33,
           "level": "error",
           "message": {
             "text": "due: not a date (YYYY-MM-DD), got 14/08/2026"
@@ -1615,7 +1753,7 @@
         },
         {
           "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
+          "ruleIndex": 33,
           "level": "error",
           "message": {
             "text": "weight: not a number, got 1,000"
@@ -1638,80 +1776,8 @@
           }
         },
         {
-          "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
-          "level": "error",
-          "message": {
-            "text": "due: not a date (YYYY-MM-DD), got 2026-13-04"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/schema-invalid-value/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 5
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0016"
-          }
-        },
-        {
-          "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
-          "level": "error",
-          "message": {
-            "text": "weight: not a number, got heavy"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/schema-invalid-value/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 6
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0016"
-          }
-        },
-        {
-          "ruleId": "schema/invalid-value",
-          "ruleIndex": 31,
-          "level": "error",
-          "message": {
-            "text": "steps row 1: n: not a number, got one"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/schema-invalid-value/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 8
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "WID-0016"
-          }
-        },
-        {
           "ruleId": "schema/list-row",
-          "ruleIndex": 33,
+          "ruleIndex": 35,
           "level": "error",
           "message": {
             "text": "steps row 1: no sub-field \"size\" (sub-fields: n)"
@@ -1720,7 +1786,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-list-row/violation.md",
+                  "uri": "cases/schema-list-row/schema-list-row-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1735,7 +1801,31 @@
         },
         {
           "ruleId": "schema/query",
-          "ruleIndex": 34,
+          "ruleIndex": 36,
+          "level": "error",
+          "message": {
+            "text": "scope: from: QueryReport is not a type scope may select (of: [Widget] in schema/QueryReport.yaml)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-query/schema-query-violation.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "QRY-0001"
+          }
+        },
+        {
+          "ruleId": "schema/query",
+          "ruleIndex": 36,
           "level": "error",
           "message": {
             "text": "scope: neither Widget nor WidgetVariant has a field \"colour\""
@@ -1759,7 +1849,7 @@
         },
         {
           "ruleId": "schema/query",
-          "ruleIndex": 34,
+          "ruleIndex": 36,
           "level": "error",
           "message": {
             "text": "scope: the query depends on its own results through missing, not_in, not_equals or an aggregation, so it has no answer"
@@ -1783,7 +1873,7 @@
         },
         {
           "ruleId": "schema/query",
-          "ruleIndex": 34,
+          "ruleIndex": 36,
           "level": "error",
           "message": {
             "text": "scope: render: a query field gives its results to its entity's template, which shows them; leave render out"
@@ -1806,32 +1896,8 @@
           }
         },
         {
-          "ruleId": "schema/query",
-          "ruleIndex": 34,
-          "level": "error",
-          "message": {
-            "text": "scope: from: QueryReport is not a type scope may select (of: [Widget] in schema/QueryReport.yaml)"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "cases/schema-query/violation.md",
-                  "uriBaseId": "%SRCROOT%"
-                },
-                "region": {
-                  "startLine": 6
-                }
-              }
-            }
-          ],
-          "properties": {
-            "entity": "QRY-0001"
-          }
-        },
-        {
           "ruleId": "schema/required",
-          "ruleIndex": 35,
+          "ruleIndex": 37,
           "level": "error",
           "message": {
             "text": "required field title is not set"
@@ -1840,7 +1906,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-required/violation.md",
+                  "uri": "cases/schema-required/schema-required-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1855,7 +1921,7 @@
         },
         {
           "ruleId": "schema/required",
-          "ruleIndex": 35,
+          "ruleIndex": 37,
           "level": "error",
           "message": {
             "text": "steps row 2: required sub-field n is not set"
@@ -1864,7 +1930,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-required/violation.md",
+                  "uri": "cases/schema-required/schema-required-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1879,7 +1945,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 36,
+          "ruleIndex": 38,
           "level": "error",
           "message": {
             "text": "notes is the Markdown body below the frontmatter, not a frontmatter field"
@@ -1888,7 +1954,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-unknown-field/violation.md",
+                  "uri": "cases/schema-unknown-field/schema-unknown-field-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1903,7 +1969,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 36,
+          "ruleIndex": 38,
           "level": "error",
           "message": {
             "text": "Widget has no field \"colour\" (fields: title, status, due, weight, tags, steps, parent, uses)"
@@ -1912,7 +1978,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-unknown-field/violation.md",
+                  "uri": "cases/schema-unknown-field/schema-unknown-field-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1927,7 +1993,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 36,
+          "ruleIndex": 38,
           "level": "error",
           "message": {
             "text": "used_by is derived from Widget.uses, set on the linking entity; a Widget does not store it"
@@ -1936,7 +2002,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-unknown-field/violation.md",
+                  "uri": "cases/schema-unknown-field/schema-unknown-field-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1951,7 +2017,7 @@
         },
         {
           "ruleId": "schema/unknown-type",
-          "ruleIndex": 38,
+          "ruleIndex": 40,
           "level": "error",
           "message": {
             "text": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
@@ -1960,7 +2026,7 @@
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "cases/schema-unknown-type/violation.md",
+                  "uri": "cases/schema-unknown-type/schema-unknown-type-violation.md",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -1975,7 +2041,7 @@
         },
         {
           "ruleId": "rules/name",
-          "ruleIndex": 21,
+          "ruleIndex": 23,
           "level": "error",
           "message": {
             "text": "a rule file is named for its ID, in lower-case kebab-case, with .yaml: Rules_Name_Violation.yaml is not"
@@ -1993,7 +2059,7 @@
         },
         {
           "ruleId": "rules/file",
-          "ruleIndex": 19,
+          "ruleIndex": 21,
           "level": "error",
           "message": {
             "text": "invalid YAML: did not find expected node content"
@@ -2014,7 +2080,7 @@
         },
         {
           "ruleId": "rules/message",
-          "ruleIndex": 20,
+          "ruleIndex": 22,
           "level": "error",
           "message": {
             "text": "no message: the text each violation is reported with"
@@ -2035,7 +2101,7 @@
         },
         {
           "ruleId": "rules/query",
-          "ruleIndex": 22,
+          "ruleIndex": 24,
           "level": "error",
           "message": {
             "text": "neither Widget nor WidgetVariant has a field \"colour\""
@@ -2056,7 +2122,7 @@
         },
         {
           "ruleId": "rules/severity",
-          "ruleIndex": 23,
+          "ruleIndex": 25,
           "level": "error",
           "message": {
             "text": "severity is error or warning, not \"fatal\""
@@ -2077,7 +2143,7 @@
         },
         {
           "ruleId": "rules/unknown-key",
-          "ruleIndex": 24,
+          "ruleIndex": 26,
           "level": "error",
           "message": {
             "text": "unknown key \"id\": a rule's ID is its file name, rules-unknown-key-violation"
@@ -2098,7 +2164,7 @@
         },
         {
           "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleIndex": 32,
           "level": "error",
           "message": {
             "text": "type DuplicatePrefixA has the id_prefix DUP, which DuplicatePrefixB (schema/DuplicatePrefixB.yaml) also has"
@@ -2119,7 +2185,7 @@
         },
         {
           "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleIndex": 32,
           "level": "error",
           "message": {
             "text": "type DuplicatePrefixB has the id_prefix DUP, which DuplicatePrefixA (schema/DuplicatePrefixA.yaml) also has"
@@ -2140,7 +2206,7 @@
         },
         {
           "ruleId": "schema/formula",
-          "ruleIndex": 29,
+          "ruleIndex": 31,
           "level": "error",
           "message": {
             "text": "field \"score\": formula: column 1: FormulaViolation has no field \"nope\" (fields: example_of, weight, score)"
@@ -2161,7 +2227,7 @@
         },
         {
           "ruleId": "schema/link-target",
-          "ruleIndex": 32,
+          "ruleIndex": 34,
           "level": "error",
           "message": {
             "text": "field \"widget\": target \"Nothing\" is not a declared type (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
@@ -2182,7 +2248,7 @@
         },
         {
           "ruleId": "schema/id-format",
-          "ruleIndex": 30,
+          "ruleIndex": 32,
           "level": "error",
           "message": {
             "text": "type NoPrefix has no id_prefix, so its IDs cannot be checked"
@@ -2203,7 +2269,7 @@
         },
         {
           "ruleId": "schema/unknown-key",
-          "ruleIndex": 37,
+          "ruleIndex": 39,
           "level": "error",
           "message": {
             "text": "field \"status\": unknown key \"default\": fields have no defaults; a field that must have a value says required: true"
@@ -2224,7 +2290,7 @@
         },
         {
           "ruleId": "schema/unused-type",
-          "ruleIndex": 41,
+          "ruleIndex": 43,
           "level": "warning",
           "message": {
             "text": "type UnusedTypeViolation has no entities and no links to or from it"
@@ -2245,7 +2311,7 @@
         },
         {
           "ruleId": "schema/unknown-key",
-          "ruleIndex": 37,
+          "ruleIndex": 39,
           "level": "error",
           "message": {
             "text": "enum Colour: unknown key \"shade\" (expected enum, values)"
@@ -2266,7 +2332,7 @@
         },
         {
           "ruleId": "schema/unused-enum",
-          "ruleIndex": 39,
+          "ruleIndex": 41,
           "level": "warning",
           "message": {
             "text": "enum UnusedEnum is not used by any field"
@@ -2287,7 +2353,7 @@
         },
         {
           "ruleId": "schema/unused-record",
-          "ruleIndex": 40,
+          "ruleIndex": 42,
           "level": "warning",
           "message": {
             "text": "record UnusedRecord is not used by any list"
@@ -2308,7 +2374,7 @@
         },
         {
           "ruleId": "content/template",
-          "ruleIndex": 11,
+          "ruleIndex": 13,
           "level": "error",
           "message": {
             "text": "bad character U+003C '<'"
@@ -2329,7 +2395,7 @@
         },
         {
           "ruleId": "content/template-name",
-          "ruleIndex": 12,
+          "ruleIndex": 14,
           "level": "warning",
           "message": {
             "text": "NotAType.tmpl names no declared type and is not a named template (lower-case kebab-case), so it is never used"
@@ -2347,7 +2413,7 @@
         },
         {
           "ruleId": "content/unknown-override",
-          "ruleIndex": 13,
+          "ruleIndex": 15,
           "level": "warning",
           "message": {
             "text": "_footer.tmpl is not a site override (_layout.tmpl, _index.tmpl, _cite.tmpl, or _<Type>.tmpl for a type with pages: false), so it is never used"
@@ -2365,7 +2431,7 @@
         },
         {
           "ruleId": "content/unused-template",
-          "ruleIndex": 15,
+          "ruleIndex": 17,
           "level": "warning",
           "message": {
             "text": "named template spare is not chosen by any query block"
