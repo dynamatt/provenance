@@ -2486,8 +2486,8 @@ The pin moves to the epic branch.
 > file (2026-11-30) and rename events in a signed ledger (2026-12-02):
 > a file name needs nothing written in the file, can't be copied with
 > the file, and is already unique within a folder, so two branches
-> adding entities no longer collide in git. I2 is proposed; the rest
-> is decided.
+> adding entities no longer collide in git. All decided; `fmt` names
+> every file by its identity (Matt, 2026-12-18).
 
 **Goal:** an entity keeps one identity for life, whatever its ID.
 `provenance rename REQ-0001 REQ-0101` rewrites every structured
@@ -2506,10 +2506,10 @@ yet). Comments and prose also name IDs, some of them the DDF's.
 
 | # | Decision |
 | --- | --- |
-| I1 | An entity's identity is its file name without `.md`, whatever its folder. Existing files keep their names, so no repository is migrated, and history keyed by identity reaches back before this epic, where a file's name was its ID. Two files with one name anywhere in the repository is an error, `content/duplicate-identity`. A row of a CSV file has no file of its own: its identity is its ID column (DES-0053). (Matt, 2026-12-18) |
-| I2 | **Proposed.** A new entity's file is named by twelve lower-case hex digits, `REQ/3f9a1c07b2e4.md`, with no prefix: the folder already groups a type's files, and the name says nothing the file contradicts if its type or ID changes. The digits are the start of the SHA-256 of the component code and the file's contents when it is named, so naming is deterministic (Rule 6). Lower case, because macOS and Windows file systems ignore case. Twelve digits make any collision among 10,000 entities about one in five million; one is reported by I1. A name of hex digits never looks like an ID, which has a prefix and a hyphen. |
+| I1 | An entity's identity comes from its file name, whatever its folder: a name of twelve lower-case hex digits (I2) is the identity; any other name's identity is the first twelve hex digits of the SHA-256 of `provenance-identity-v1`, a NUL and the name, so `REQ-0005.md` is `3f9a…` before and after `fmt` renames it to that (I4). Nothing is recorded and anyone can recompute it. History keyed by identity reaches back before this epic, where a file's name was its ID. Two files with one identity anywhere in the repository is an error, `content/duplicate-identity`. A row of a CSV file has no file of its own: its identity is its ID column (DES-0053). (Matt, 2026-12-18) |
+| I2 | A new entity's file is named by twelve lower-case hex digits, `REQ/3f9a1c07b2e4.md`, with no prefix: the folder already groups a type's files, and the name says nothing the file contradicts if its type or ID changes. The digits are the start of the SHA-256 of the component code and the file's contents when it is named, so naming is deterministic (Rule 6). Lower case, because macOS and Windows file systems ignore case. Twelve digits make any collision among 10,000 entities about one in five million; one is reported by I1. A name of hex digits never looks like an ID, which has a prefix and a hyphen. (Matt, 2026-12-18) |
 | I3 | `provenance new <Type>` writes a new entity's file, named by I2, in the type's folder (its `id_prefix`, or `--dir`), with the next ID or, for a type with manual IDs, the one given. (Matt, 2026-12-17) |
-| I4 | `fmt` renames a new file, one not in HEAD, whose name has the form of an ID (`REQ-0006.md`, by habit or copied), to an I2 name, before it is committed: such names are what two branches pick alike. Committed files are never renamed. (Matt, 2026-12-17) |
+| I4 | `fmt` names every entity file by its identity. A new file, one not in HEAD, is named by I2, from its contents: by its name, two branches' `REQ-0006.md` would be named alike. A committed file whose name isn't twelve hex digits is named by I1, from its name, so its identity doesn't change. `fmt --check` lists files not so named, so a repository's first `fmt --all` renames its files, each a 100% rename to git, and changes no entity. (Matt, 2026-12-17 and 2026-12-18) |
 | I5 | A type's schema says how its IDs are made: `ids: auto` (the default), `PREFIX-NNNN` numbered in its series (DES-0007); or `ids: manual`, a lower-case name the author writes, unique in the repository, such as `catastrophic` for a severity level, so `severity: catastrophic` reads without looking anything up. (Matt, 2026-12-18) |
 | I6 | Two versions of an entity are compared with each link resolved to its target's identity, so renaming a target changes no entity that links to it: no row in its `changes`, no stale evidence. `sign` signs the same form, so a rename leaves signatures valid. |
 | I7 | A file renamed in one change with its entity otherwise unchanged gives the entity a new identity, and its history starts again: a warning, `content/identity-changed`, says to keep the file's name. |
@@ -2520,7 +2520,7 @@ yet). Comments and prose also name IDs, some of them the DDF's.
 | --- | --- |
 | R1 | Structured references are rewritten. Plain-text mentions of the ID (prose, comments) stop the command: it changes nothing, lists each mention with its file and line, and exits 1. `--include-text` rewrites them too; `--skip-text` leaves them. (Matt, 2026-11-30) |
 | R2 | `rename` writes the files and does not commit, like `fmt`; the user reviews and commits. REQ-0014's "in one commit" becomes "in one change". |
-| R3 | `rename` never renames a file: its name is the entity's identity (I1). After a rename, a file named by its old ID, `REQ-0005.md`, holds REQ-0101. (Matt, 2026-12-18, reversing 2026-11-30) |
+| R3 | `rename` never renames a file: its name gives the entity's identity (I1). A file named by its old ID, `REQ-0005.md`, is renamed by `fmt` (I4) without its identity changing. (Matt, 2026-12-18, reversing 2026-11-30) |
 | R4 | History follows the identity (I1). |
 | R5 | Renaming an entity read from a CSV file, or an ID a CSV cell names, is refused, naming the file, since Provenance never writes those files (DES-0053). `--include-csv` rewrites the file anyway. (Matt, 2026-11-30) |
 | R6 | REQ-0015 (released IDs frozen) waits for `release tag`, which adds the refusal. |
@@ -2536,7 +2536,7 @@ yet). Comments and prose also name IDs, some of them the DDF's.
 | --- | --- |
 | E11.1 Design | A new DES for identity (I1–I7); DES-0006, DES-0007, DES-0008, DES-0038, DES-0055 and DES-0058 amended; REQ-0014 to "one change"; R1–R11 |
 | E11.2 Identity | Identity from file names; `content/duplicate-identity` and `content/identity-changed`; history, export stamps and `diff` keyed by identity; links resolved to identities when comparing (I6, R7) |
-| E11.3 New entities and ID schemes | I2 names; `provenance new`; `fmt` naming new files (I4); `ids: auto` and `ids: manual`. The example's severity and occurrence levels move to manual IDs, its own PR |
+| E11.3 New entities and ID schemes | I2 names; `provenance new`; `fmt` naming every entity file (I4); `ids: auto` and `ids: manual`. The example, the DDF and the starters each get their `fmt --all` renames; the example's severity and occurrence levels move to manual IDs; each repository its own PR |
 | E11.4 The reference index | Every place an ID is written, with its file and line, from what the parsers already record; plain-text mentions found apart; each reference attributed to the side of a merge that wrote it (R11) |
 | E11.5 `rename` | The command: each reference rewritten in place, so nothing else in a file changes; `--check`; R1, R5, R8 and R9; the duplicate-ID message (R10) and the merged case (R11); refusals and exit codes |
 | E11.6 Close-out | Acceptance on the example: a rename (`validate` clean, `diff` shows one entity renamed, EVD-0002 still stale) and a duplicate from two branches fixed both ways; docs; release |
