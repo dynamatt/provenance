@@ -79,3 +79,7 @@ func (h *Repo) FirstParents(n int) ([]string, error) {
 	}
 	return out, nil
 }
+
+// Missing reports whether err is a commit or object git doesn't have,
+// such as a parent beyond a shallow clone's edge.
+func Missing(err error) bool { return errors.Is(err, plumbing.ErrObjectNotFound) }

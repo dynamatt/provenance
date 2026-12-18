@@ -97,7 +97,8 @@ func (r *Result) IdentityChanged() ([]problem.Problem, error) {
 // holds what it committed, each content/duplicate-id problem whose ID
 // the merge joined from its two sides (DES-0008): each side's file and
 // identity, and the command that renames the merged branch's entity,
-// the second parent's. It changes the problems' messages in place.
+// the second parent's. It changes the problems' messages in place, and
+// none when git doesn't have the parents, beyond a shallow clone's edge.
 func (r *Result) MergedDuplicates() error {
 	h, err := r.History()
 	if err != nil || h == nil || h.Dirty.Any() {
@@ -115,8 +116,8 @@ func (r *Result) MergedDuplicates() error {
 	var sides [2]map[string][]string
 	for i, p := range parents {
 		t, err := repo.Tree(p)
-		if errors.Is(err, history.ErrNotInCommit) {
-			return nil
+		if errors.Is(err, history.ErrNotInCommit) || history.Missing(err) {
+			return nil // nothing to explain, or a shallow clone's edge
 		}
 		if err != nil {
 			return err
