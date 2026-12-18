@@ -19,10 +19,10 @@ import (
 // merge is the commit on HEAD's first-parent history that made the ID
 // shared, or the working tree when no commit has. A line's side is the
 // merge's parent its writer (blame through the merge) is reachable from;
-// a line already at the merge base means what the ID meant there. A
-// reference written in the merge, after it, or not yet committed is
-// ambiguous, as is one whose side had both entities or neither. An
-// entity's own id: is its own.
+// a line already at the merge base means what the ID meant there, and is
+// neither's when the ID named no entity then. A reference written in the
+// merge, after it, or not yet committed is ambiguous, as is one whose
+// side had both entities. An entity's own id: is its own.
 func (r *Result) Attribute(id, ident string, found []refs.Ref) (mine, ambiguous []refs.Ref, err error) {
 	var own string
 	for _, e := range append(slices.Clone(r.Parsed), r.Duplicates...) {
@@ -134,21 +134,27 @@ func (a *attribution) holdersAt(commit string) (map[string][]string, error) {
 	return hs, nil
 }
 
-// meaning is the identity the ID named at commit, "" when it named none
-// or more than one.
+// none is what a reference meant when the ID named no entity: neither's.
+const none = "-"
+
+// meaning is the identity the ID named at commit: none when it named no
+// entity, "" when it named more than one.
 func (a *attribution) meaning(commit string) (string, error) {
 	hs, err := a.holdersAt(commit)
 	if err != nil {
 		return "", err
 	}
-	if len(hs[a.id]) != 1 {
-		return "", nil
+	switch len(hs[a.id]) {
+	case 0:
+		return none, nil
+	case 1:
+		return hs[a.id][0], nil
 	}
-	return hs[a.id][0], nil
+	return "", nil
 }
 
 // meant is the identity the reference f meant, "" when that is
-// ambiguous.
+// ambiguous, none when it meant no entity.
 func (a *attribution) meant(work fs.FS, head string, f refs.Ref) (string, error) {
 	t, err := a.repo.Tree(head)
 	if err != nil && !errors.Is(err, history.ErrNotInCommit) {

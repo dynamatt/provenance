@@ -183,7 +183,7 @@ func runRename(c *cobra.Command, args []string) error {
 	if check {
 		fmt.Fprintf(out, "%s → %s would change:\n", id, newID)
 		listRefs(out, rewrite)
-		return exitcode.Failed(fmt.Errorf("%s: %d places would change", name, len(rewrite)))
+		return exitcode.Failed(fmt.Errorf("%s: %s would change", name, plural(len(rewrite), "place")))
 	}
 	files, err := rewritten(rp.Files(), rewrite, id, newID)
 	if err != nil {
@@ -194,7 +194,7 @@ func runRename(c *cobra.Command, args []string) error {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 	}
-	fmt.Fprintf(out, "%s → %s: %d places in %d files\n", id, newID, len(rewrite), len(files))
+	fmt.Fprintf(out, "%s → %s: %s in %s\n", id, newID, plural(len(rewrite), "place"), plural(len(files), "file"))
 	for _, p := range sortedKeys(files) {
 		fmt.Fprintln(out, "  "+p)
 	}
@@ -271,4 +271,11 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }

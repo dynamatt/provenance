@@ -241,7 +241,7 @@ tag, commit or any revision git resolves, such as HEAD~2. Each side is read from
 git's objects with its own schema and templates; nothing is checked out.
 
 A side that has problems loading is compared as far as it loads, and its problems
-are listed first. --scope takes a query file or an entity file, as export's does,
+are listed first. --scope takes a query file, an entity file or an entity's ID, as export's does,
 resolved at each side; an entity in either side's scope is compared.
 
 Each --output names an output: text; html, one self-contained file showing each
@@ -257,7 +257,7 @@ anything did.`,
 		Args: maxArgs(2),
 		RunE: runDiff,
 	}
-	c.Flags().String("scope", "", "`path` to a query file or entity file that limits the entities compared")
+	c.Flags().String("scope", "", "`path` to a query file or entity file, or an entity ID, that limits the entities compared")
 	c.Flags().StringArray("output", nil, "output to write, as `name` or name=file: text, html or a template in templates/diff/; repeatable (default: text to standard output)")
 	c.Flags().Bool("exit-code", false, "exit 1 when anything differs")
 	return c
@@ -270,7 +270,7 @@ func newExportCmd() *cobra.Command {
 		Long: `Run the exporter for format: website, pdf, docx, or a project-added exporter.
 
 --scope takes a path to a standalone query file (a YAML from/where document) or to an
-entity file. Pointed at a Document entity, export renders that Document through its own
+entity file, or an entity's ID. Pointed at a Document entity, export renders that Document through its own
 template rather than the generic per-type rendering of its scoped entities.
 
 --out defaults to ./_site. A non-empty output folder is only cleared if it contains a
@@ -283,7 +283,7 @@ is validate's job.`,
 		Annotations: inDevelopment,
 		RunE:        runExport,
 	}
-	c.Flags().String("scope", "", "`path` to a query file or entity file that limits what is exported")
+	c.Flags().String("scope", "", "`path` to a query file or entity file, or an entity ID, that limits what is exported")
 	c.Flags().String("out", "_site", "output folder `path`")
 	return c
 }

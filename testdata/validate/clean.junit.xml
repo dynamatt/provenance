@@ -52,11 +52,11 @@
     <testcase name="eco-change-type-valid" classname="rules"></testcase>
     <testcase name="equipment-calibration-current" classname="rules"></testcase>
     <testcase name="evidence-after-approval" classname="rules">
-      <system-out>VER/EVD-0002.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
+      <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
     </testcase>
     <testcase name="evidence-after-build" classname="rules"></testcase>
     <testcase name="evidence-current" classname="rules">
-      <system-out>VER/EVD-0002.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)&#xA;</system-out>
+      <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)&#xA;</system-out>
     </testcase>
     <testcase name="execution-not-in-future" classname="rules"></testcase>
     <testcase name="no-implements-deprecated-need" classname="rules"></testcase>
@@ -65,7 +65,7 @@
     <testcase name="requirement-reported" classname="rules"></testcase>
     <testcase name="requirement-title-unique" classname="rules"></testcase>
     <testcase name="requirement-verified" classname="rules">
-      <system-out>REQ/REQ-0003.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)&#xA;</system-out>
+      <system-out>REQ/e767acdaef6d.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)&#xA;</system-out>
     </testcase>
     <testcase name="risk-benefit-required" classname="rules"></testcase>
     <testcase name="superseded-entities-deprecated" classname="rules"></testcase>
