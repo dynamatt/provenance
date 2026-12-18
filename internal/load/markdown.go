@@ -112,6 +112,7 @@ func (markdown) Load(fsys fs.FS, skip []string) (*Loaded, error) {
 				found = append(found, finding{dup: de})
 			}
 			copies[e.ID] = append(copies[e.ID], de)
+			out.Duplicates = append(out.Duplicates, e)
 		default:
 			out.Files = append(out.Files, rel)
 			byID[e.ID] = e

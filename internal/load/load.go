@@ -30,6 +30,9 @@ type Result struct {
 	// Parsed are every entity read, sorted by ID, whether or not the
 	// schema declares its type.
 	Parsed []*entity.Entity
+	// Duplicates are the entities that share an ID with one in Parsed,
+	// read after it (content/duplicate-id).
+	Duplicates []*entity.Entity
 	// Entities are the entities of declared types, typed, and Graph
 	// evaluates them; both are nil when the schema has problems, and
 	// after Read, which doesn't type them.
@@ -184,6 +187,7 @@ func (r *Result) read(fsys fs.FS, srcs []Source, skip []string, c repo.Component
 		r.Problems = append(r.Problems, l.Problems...)
 		files = append(files, l.Files...)
 		r.Tables = append(r.Tables, l.Tables...)
+		r.Duplicates = append(r.Duplicates, l.Duplicates...)
 		for _, e := range l.Entities {
 			if r.fromOtherSource(e) {
 				continue
@@ -197,6 +201,7 @@ func (r *Result) read(fsys fs.FS, srcs []Source, skip []string, c repo.Component
 			if across[e.ID] == nil {
 				acrossIDs = append(acrossIDs, e.ID)
 			}
+			r.Duplicates = append(r.Duplicates, e)
 			across[e.ID] = append(across[e.ID], &entity.DuplicateIDError{ID: e.ID, First: prev.Path, Then: e.Path, FirstLine: prev.IDLine(), ThenLine: e.IDLine()})
 		}
 	}

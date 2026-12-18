@@ -103,6 +103,9 @@ func Run(rp *repo.Repo, exporters *export.Registry) (*Report, error) {
 		return nil, err
 	}
 	r.history = res.History
+	if err := res.MergedDuplicates(); err != nil {
+		return nil, err
+	}
 	r.loadProblems(res)
 	changed, err := res.IdentityChanged()
 	if err != nil {

@@ -44,6 +44,9 @@ type Loaded struct {
 	Files []string
 	// Tables are the CSV files it read, in the order read.
 	Tables []*entity.Table
+	// Duplicates are the entities whose ID an entity read before them
+	// already has, in the order read.
+	Duplicates []*entity.Entity
 }
 
 // sources are the sources of a repository with schema s, Markdown first.
