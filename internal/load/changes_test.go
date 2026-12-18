@@ -61,7 +61,7 @@ func rows(t *testing.T, dir string, names map[string]string, id string) string {
 		t.Fatal(err)
 	}
 	var out []string
-	for _, c := range eh.Changes[id] {
+	for _, c := range eh.Changes[identityOf(t, res, id)] {
 		name := names[c.Commit]
 		if c.Commit == "" {
 			name = "work"
@@ -264,4 +264,16 @@ func TestAtReadsHistoryUpToItsCommit(t *testing.T) {
 	if got := changedOn(at); got != "2026-11-01" {
 		t.Errorf("at the first commit: %q, want 2026-11-01", got)
 	}
+}
+
+// identityOf is the identity of the entity res holds with ID id; the ID
+// itself when none does.
+func identityOf(t *testing.T, res *Result, id string) string {
+	t.Helper()
+	for _, e := range res.Parsed {
+		if e.ID == id {
+			return e.Identity()
+		}
+	}
+	return id
 }

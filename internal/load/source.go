@@ -70,6 +70,9 @@ func (c *content) Entities(path string, data func() ([]byte, error)) ([]history.
 	}
 	for _, src := range c.sources {
 		if entities, ok, err := src.Entities(path, data); ok || err != nil {
+			for i := range entities {
+				entities[i].Identity = entity.Identity(path, entities[i].ID)
+			}
 			return entities, err
 		}
 	}

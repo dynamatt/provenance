@@ -78,7 +78,7 @@ func addHistoryFacts(db *datalog.Database, entities []*model.Entity, eh *history
 		}
 	}
 	for _, e := range entities {
-		changes := eh.Changes[e.ID]
+		changes := eh.Changes[e.Identity()]
 		for i, c := range changes {
 			row(e.ID, schema.Changes.Name, i, c)
 		}

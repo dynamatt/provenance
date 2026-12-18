@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history/historytest"
 	"github.com/dynamatt/provenance/internal/repo"
 )
@@ -69,11 +70,11 @@ func TestIgnoredFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := eh.Changes["DOC-0006"]; len(c) > 0 {
+	if c := eh.Changes[entity.NameIdentity("DOC-0006")]; len(c) > 0 {
 		t.Errorf("changes of ignored DOC-0006: %d", len(c))
 	}
-	if len(eh.Changes["DOC-0001"]) != 1 {
-		t.Errorf("changes of DOC-0001: %d, want 1", len(eh.Changes["DOC-0001"]))
+	if len(eh.Changes[entity.NameIdentity("DOC-0001")]) != 1 {
+		t.Errorf("changes of DOC-0001: %d, want 1", len(eh.Changes[entity.NameIdentity("DOC-0001")]))
 	}
 	log, err := h.Log()
 	if err != nil {

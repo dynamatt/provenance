@@ -3,6 +3,7 @@ package load
 import (
 	"errors"
 	"io/fs"
+	"path"
 	"slices"
 	"strings"
 
@@ -20,18 +21,26 @@ import (
 // the schema folder.
 type values struct {
 	schemas map[string]*schema.Schema
+	// ids are the IDs Markdown files declare, by git object hash, so a
+	// file is parsed once however many versions hold it.
+	ids map[string]string
 }
 
-func newValues() *values { return &values{schemas: map[string]*schema.Schema{}} }
+func newValues() *values {
+	return &values{schemas: map[string]*schema.Schema{}, ids: map[string]string{}}
+}
 
 var _ history.Values = (*values)(nil)
 
-// version is one version's entities by ID: typed when its schema reads
-// them, otherwise as parsed.
+// version is one version's entities by identity (DES-0059): typed when
+// its schema reads them, otherwise as parsed.
 type version struct {
 	typed  map[string]*model.Entity
 	parsed map[string]*entity.Entity
 	texts  map[string]string
+	// resolve gives the identity of the entity an ID names at the
+	// version, for links to be compared by.
+	resolve compare.Resolve
 }
 
 func (v *values) Compare(before, after history.Version) ([]history.EntityChange, error) {
@@ -62,38 +71,44 @@ func (v *values) Compare(before, after history.Version) ([]history.EntityChange,
 			if b.typed[id] == nil {
 				fields = written(pb)
 			}
-			out = append(out, history.EntityChange{ID: id, Type: pb.Type, Kind: history.Added, Fields: fields})
+			out = append(out, history.EntityChange{ID: pb.ID, Identity: id, Type: pb.Type, Kind: history.Added, Fields: fields})
 		case pb == nil:
-			out = append(out, history.EntityChange{ID: id, Type: pa.Type, Kind: history.Removed})
+			out = append(out, history.EntityChange{ID: pa.ID, Identity: id, Type: pa.Type, Kind: history.Removed})
 		default:
 			fields, same := differ(a, b, id)
 			if same {
 				continue
 			}
-			out = append(out, history.EntityChange{ID: id, Type: pb.Type, Kind: history.ChangedKind, Fields: fields})
+			out = append(out, history.EntityChange{ID: pb.ID, Identity: id, Type: pb.Type, Kind: history.ChangedKind, Fields: fields})
 		}
 	}
 	return out, nil
 }
 
 // differ compares an entity both versions hold: the own fields whose
-// values differ, and whether none does. When either version's schema
+// values differ, id first when its ID does, and whether none does. Links
+// are compared by their targets' identities, so renaming a target is no
+// change (DES-0059). When either version's schema
 // can't type it, such as an old commit's that today's Provenance doesn't
 // read, it differs when its source writes it differently, and the fields
 // are the names whose values are written differently.
 func differ(a, b *version, id string) ([]string, bool) {
 	ta, tb := a.typed[id], b.typed[id]
+	var fields []string
+	if a.parsed[id].ID != b.parsed[id].ID {
+		fields = append(fields, "id")
+	}
 	if ta == nil || tb == nil {
 		if a.texts[id] == b.texts[id] && a.parsed[id].Type == b.parsed[id].Type {
 			return nil, true
 		}
-		return writtenDiffer(a.parsed[id], b.parsed[id]), false
+		fields = append(fields, writtenDiffer(a.parsed[id], b.parsed[id])...)
+		return fields, len(fields) == 0
 	}
-	var fields []string
 	if ta.Type != tb.Type {
 		fields = append(fields, "type")
 	}
-	for _, f := range compare.Values(ta, tb) {
+	for _, f := range compare.Resolved(ta, tb, a.resolve, b.resolve) {
 		if !f.Derived && !slices.Contains(fields, f.Name) {
 			fields = append(fields, f.Name)
 		}
@@ -174,6 +189,7 @@ func (v *values) read(ver history.Version) (*version, error) {
 	if ver.FS == nil || len(ver.Paths) == 0 {
 		return out, nil
 	}
+	out.resolve = v.resolver(ver.FS)
 	s, err := v.schema(ver.FS)
 	if err != nil {
 		return nil, err
@@ -206,13 +222,14 @@ func (v *values) read(ver history.Version) (*version, error) {
 				return nil, err
 			}
 			for _, fe := range texts {
-				out.texts[fe.ID] = fe.Text
+				out.texts[entity.Identity(p, fe.ID)] = fe.Text
 			}
 			for _, e := range ents {
-				if out.parsed[e.ID] != nil {
-					continue // a duplicate ID: the first is the entity
+				key := e.Identity()
+				if out.parsed[key] != nil {
+					continue // a duplicate identity: the first is the entity
 				}
-				out.parsed[e.ID] = e
+				out.parsed[key] = e
 				if s == nil || s.Types[e.Type] == nil {
 					continue
 				}
@@ -220,12 +237,79 @@ func (v *values) read(ver history.Version) (*version, error) {
 				if err != nil {
 					return nil, err
 				}
-				out.typed[e.ID] = typed[0]
+				out.typed[key] = typed[0]
 			}
 			break
 		}
 	}
 	return out, nil
+}
+
+// resolver gives the identity of the entity an ID names at the version
+// fsys holds (DES-0059), reading the version's Markdown files the first
+// time a link is compared. An ID no file declares, such as a CSV row's,
+// whose identity is its ID, or one two files declare, is compared as
+// written.
+func (v *values) resolver(fsys fs.FS) compare.Resolve {
+	var index map[string]string
+	return func(id string) string {
+		if index == nil {
+			index = v.index(fsys)
+		}
+		if ident := index[id]; ident != "" {
+			return ident
+		}
+		return id
+	}
+}
+
+// index maps each ID a Markdown entity file of fsys declares to its
+// identity, "" for an ID two files declare. It walks as the Markdown
+// source does; a file it can't read declares nothing.
+func (v *values) index(fsys fs.FS) map[string]string {
+	out := map[string]string{}
+	c, _ := repo.ReadComponent(fsys)
+	skipped := map[string]bool{}
+	for _, d := range entity.ConfigDirs {
+		skipped[d] = true
+	}
+	_ = fs.WalkDir(fsys, ".", func(rel string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if rel != "." && (d.Name() == ".git" || skipped[rel] || checkout(fsys, rel)) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !strings.EqualFold(path.Ext(rel), ".md") || c.Ignored(rel) {
+			return nil
+		}
+		hash, err := history.BlobHash(fsys, rel)
+		if err != nil {
+			return nil
+		}
+		id, ok := v.ids[hash]
+		if !ok {
+			if b, err := fs.ReadFile(fsys, rel); err == nil {
+				if e, _ := entity.Parse(rel, b); e != nil {
+					id = e.ID
+				}
+			}
+			v.ids[hash] = id
+		}
+		if id == "" {
+			return nil
+		}
+		if _, dup := out[id]; dup {
+			out[id] = ""
+			return nil
+		}
+		out[id] = entity.Identity(rel, id)
+		return nil
+	})
+	return out
 }
 
 // schema is the schema a version's files declare; nil when it has none or
