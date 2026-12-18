@@ -1,0 +1,7 @@
+# A type whose IDs its authors write (ids: manual, DES-0007): a name such
+# as catastrophic, read where it is linked without looking anything up.
+# The examples are in cases/schema-id-format/.
+type: ManualIdLevel
+ids: manual
+fields:
+  - {name: title, type: string, title: true}

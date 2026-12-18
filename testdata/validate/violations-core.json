@@ -372,6 +372,22 @@
     {
       "rule": "schema/id-format",
       "severity": "error",
+      "message": "ID abcdef012345 is not a manual ID of a ManualIdLevel: lower-case letters, digits and hyphens, starting with a letter, and not twelve hex digits",
+      "entity": "abcdef012345",
+      "path": "cases/schema-id-format/schema-id-format-violation-hex.md",
+      "line": 2
+    },
+    {
+      "rule": "schema/id-format",
+      "severity": "error",
+      "message": "ID Major_Harm is not a manual ID of a ManualIdLevel: lower-case letters, digits and hyphens, starting with a letter, and not twelve hex digits",
+      "entity": "Major_Harm",
+      "path": "cases/schema-id-format/schema-id-format-violation-manual.md",
+      "line": 2
+    },
+    {
+      "rule": "schema/id-format",
+      "severity": "error",
       "message": "ID WID-7 is not WID-NNNN, the form of a Widget ID",
       "entity": "WID-7",
       "path": "cases/schema-id-format/schema-id-format-violation.md",
@@ -524,7 +540,7 @@
     {
       "rule": "schema/unknown-type",
       "severity": "error",
-      "message": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)",
+      "message": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, ManualIdLevel, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)",
       "entity": "GAD-0001",
       "path": "cases/schema-unknown-type/schema-unknown-type-violation.md",
       "line": 3
@@ -604,7 +620,7 @@
     {
       "rule": "schema/link-target",
       "severity": "error",
-      "message": "field \"widget\": target \"Nothing\" is not a declared type (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)",
+      "message": "field \"widget\": target \"Nothing\" is not a declared type (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, ManualIdLevel, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)",
       "entity": "",
       "path": "schema/LinkTargetViolation.yaml",
       "line": 9
@@ -691,7 +707,7 @@
     }
   ],
   "summary": {
-    "errors": 77,
+    "errors": 79,
     "warnings": 9,
     "rules_skipped": 0
   }

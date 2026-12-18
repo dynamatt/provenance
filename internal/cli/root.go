@@ -65,6 +65,7 @@ The same binary runs locally and as the CI merge gate. Exit codes are the CI con
 		newInitCmd(),
 		newValidateCmd(),
 		newComponentCmd(),
+		newNewCmd(),
 		newRenameCmd(),
 		newFmtCmd(),
 		newDiffCmd(),
@@ -142,6 +143,17 @@ func exactArgs(names ...string) cobra.PositionalArgs {
 }
 
 // maxArgs allows up to n optional positional arguments.
+// rangeArgs requires the first of the named positional arguments and
+// takes the rest if given.
+func rangeArgs(required string, optional ...string) cobra.PositionalArgs {
+	return func(c *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return exitcode.Usage(fmt.Errorf("%s: missing argument <%s>", commandName(c), required))
+		}
+		return maxArgs(1+len(optional))(c, args)
+	}
+}
+
 func maxArgs(n int) cobra.PositionalArgs {
 	return func(c *cobra.Command, args []string) error {
 		if len(args) > n {

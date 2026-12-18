@@ -206,7 +206,18 @@ type Type struct {
 	// Pages is false when the type's entities get no page of their own:
 	// they are shown, all together, on the type's page (DES-0054).
 	Pages bool
+	// ManualIDs is set for a type whose IDs its authors write, ids:
+	// manual, rather than numbered in its prefix's series (DES-0007): its
+	// own ids:, else its nearest ancestor's. idsSet is whether it says.
+	ManualIDs bool
+	idsSet    bool
+	idsLine   int
 }
+
+// ManualID matches a manual ID (DES-0007): lower-case letters, digits
+// and hyphens, starting with a letter. One that is also twelve hex
+// digits, a file's identity (DES-0059), is not one.
+var ManualID = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Source is a CSV file a type's entities are read from (DES-0053).
 type Source struct {
@@ -300,7 +311,7 @@ type Schema struct {
 }
 
 var (
-	typeKeys   = []string{"type", "extends", "abstract", "id_prefix", "pages", "source", "fields"}
+	typeKeys   = []string{"type", "extends", "abstract", "id_prefix", "ids", "pages", "source", "fields"}
 	sourceKeys = []string{"csv", "id", "delimiter", "separator"}
 	recordKeys = []string{"record", "fields"}
 	enumKeys   = []string{"enum", "values"}
@@ -508,6 +519,14 @@ func (l *loader) read(fsys fs.FS) error {
 				t.Pages = p.Value == "true" || p.Value == "True" || p.Value == "TRUE"
 			}
 		}
+		if n := yamlnode.Lookup(rt.mapping, "ids"); n != nil {
+			switch {
+			case n.Kind == yaml.ScalarNode && (n.Value == "auto" || n.Value == "manual"):
+				t.ManualIDs, t.idsSet, t.idsLine = n.Value == "manual", true, n.Line
+			default:
+				l.keep(&Error{Path: rel, Line: n.Line, Msg: fmt.Sprintf("type %s: ids: is auto, numbered in the id_prefix's series, or manual, written by the author", rt.name)})
+			}
+		}
 		s.checkKeys(rel, rt.mapping, "type "+rt.name, typeKeys)
 		if n := yamlnode.Lookup(rt.mapping, "source"); n != nil {
 			if t.Source, err = s.source(rel, rt.name, n); err != nil {
@@ -633,6 +652,9 @@ func (l *loader) inherit(raws []*rawDecl) {
 		if t.PrefixType == nil {
 			t.IDPrefix, t.PrefixType = p.IDPrefix, p.PrefixType
 		}
+		if !t.idsSet {
+			t.ManualIDs = p.ManualIDs
+		}
 	}
 	for _, rt := range raws {
 		resolve(s.Types[rt.name])
@@ -646,6 +668,11 @@ func (l *loader) inherit(raws []*rawDecl) {
 		case t.Abstract && t.Source != nil:
 			l.keep(&Error{Path: t.File, Line: t.Source.Line, Msg: fmt.Sprintf("type %s is abstract: it has no entities, so no source", t.Name)})
 			t.Source = nil
+		case t.ManualIDs && t.idsSet && t.Source != nil:
+			l.keep(&Error{Path: t.File, Line: t.idsLine, Msg: fmt.Sprintf("type %s is read from %s, whose rows keep the IDs their system gave them: no ids:", t.Name, t.Source.CSV)})
+			t.ManualIDs = false
+		case t.ManualIDs && rt.idPrefix != "":
+			l.keep(&Error{Path: t.File, Line: yamlnode.Lookup(rt.mapping, "id_prefix").Line, Msg: fmt.Sprintf("type %s has manual IDs (ids: manual), which have no prefix: leave id_prefix out", t.Name)})
 		}
 	}
 }

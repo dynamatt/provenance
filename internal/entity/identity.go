@@ -24,10 +24,11 @@ func (e *Entity) Identity() string { return Identity(e.Path, e.ID) }
 // identity is the start of the hash of it. A file of another source, such
 // as a CSV file, holds many entities: each one's identity is its ID.
 func Identity(p, id string) string {
-	stem, ok := strings.CutSuffix(path.Base(p), ".md")
-	if !ok {
+	base := path.Base(p)
+	if !strings.EqualFold(path.Ext(base), ".md") {
 		return id
 	}
+	stem := base[:len(base)-len(".md")]
 	if IsIdentity(stem) {
 		return stem
 	}

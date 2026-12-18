@@ -25,6 +25,7 @@ import (
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -742,4 +743,14 @@ func Short(sha string) string {
 		return base + "-" + suffix
 	}
 	return base
+}
+
+// Author is who is working on this checkout, as git's configuration
+// names them ("name <email>"); "" when it names no one.
+func (h *Repo) Author() string {
+	cfg, err := h.r.ConfigScoped(config.SystemScope)
+	if err != nil || (cfg.User.Name == "" && cfg.User.Email == "") {
+		return ""
+	}
+	return cfg.User.Name + " <" + cfg.User.Email + ">"
 }

@@ -127,6 +127,30 @@ codes already composed into this repository.`,
 	return c
 }
 
+func newNewCmd() *cobra.Command {
+	c := &cobra.Command{
+		Use:   "new <Type> [id]",
+		Short: "Write a new entity's file, with the next ID",
+		Long: `Write a new entity of the given type: a file in canonical form holding its ID and
+type, and its title with --title, in the type's folder (named for its ID prefix) or
+--dir. The ID is the next free number in the type's series, or the one given; a type
+whose IDs its authors write (ids: manual) needs one.
+
+The file is named by twelve hex digits, its identity, which stays the same whatever
+its ID becomes, so history follows it through a rename. Two people adding entities on
+two branches get different file names, so git merges them without a conflict; a
+duplicate ID is fixed with rename. The path written is printed.
+
+Exit codes: 0 written; 2 an unknown type, an ID taken or not of the type's form, or a
+tool error.`,
+		Args: rangeArgs("Type", "id"),
+		RunE: runNew,
+	}
+	c.Flags().String("dir", "", "write the file in `folder` instead of the type's")
+	c.Flags().String("title", "", "the new entity's `title`")
+	return c
+}
+
 func newRenameCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "rename <old-id> <new-id>",

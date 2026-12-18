@@ -100,3 +100,36 @@ func TestInheritanceProblems(t *testing.T) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// ids: manual makes a type's IDs names its authors write (DES-0007); a
+// subtype has its parent's unless it says, and a type with manual IDs
+// has no id_prefix and no CSV source.
+func TestManualIDs(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "schema/Level.yaml", "type: Level\nids: manual\nfields:\n  - {name: title, type: string}\n")
+	write(t, root, "schema/Severity.yaml", "type: Severity\nextends: Level\n")
+	write(t, root, "schema/Numbered.yaml", "type: Numbered\nextends: Level\nids: auto\nid_prefix: NUM\n")
+	write(t, root, "schema/Plain.yaml", "type: Plain\nid_prefix: PLN\n")
+	s, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"Level": true, "Severity": true, "Numbered": false, "Plain": false} {
+		if got := s.Types[name].ManualIDs; got != want {
+			t.Errorf("%s.ManualIDs = %v, want %v", name, got, want)
+		}
+	}
+	for _, tc := range []struct{ file, src, want string }{
+		{"schema/Bad.yaml", "type: Bad\nids: sequential\n", "ids: is auto"},
+		{"schema/Both.yaml", "type: Both\nids: manual\nid_prefix: BTH\n", "leave id_prefix out"},
+	} {
+		root := t.TempDir()
+		write(t, root, tc.file, tc.src)
+		if _, err := Load(root); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", tc.file, err, tc.want)
+		}
+	}
+	if !ManualID.MatchString("catastrophic") || ManualID.MatchString("Major_Harm") || ManualID.MatchString("1st") {
+		t.Error("ManualID")
+	}
+}

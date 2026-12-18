@@ -89,7 +89,7 @@ func (r *Report) schemaChecks(s *schema.Schema, entities []*entity.Entity) {
 	for _, tn := range s.TypeNames() {
 		t := s.Types[tn]
 		switch {
-		case t.Abstract:
+		case t.Abstract, t.ManualIDs:
 		case t.IDPrefix == "":
 			r.add(Violation{Rule: "schema/id-format", Severity: Error, Path: t.File, Line: t.Line,
 				Message: fmt.Sprintf("type %s has no id_prefix, so its IDs cannot be checked", t.Name)})
@@ -193,6 +193,14 @@ func (c *entityCheck) add(rule string, line int, format string, args ...any) {
 // its ID column, as its source system gave it, which must only start with
 // the prefix and a hyphen (DES-0053).
 func (c *entityCheck) id() {
+	if c.e.Schema.ManualIDs {
+		// A name the author writes (DES-0007), never a file's identity
+		// (DES-0059).
+		if !schema.ManualID.MatchString(c.e.ID) || entity.IsIdentity(c.e.ID) {
+			c.add("schema/id-format", c.e.IDLine(), "ID %s is not a manual ID of a %s: lower-case letters, digits and hyphens, starting with a letter, and not twelve hex digits", c.e.ID, c.e.Schema.Name)
+		}
+		return
+	}
 	p := c.e.Schema.IDPrefix
 	if p == "" {
 		return // reported on the schema

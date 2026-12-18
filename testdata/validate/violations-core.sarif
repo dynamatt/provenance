@@ -1564,6 +1564,54 @@
           "ruleIndex": 32,
           "level": "error",
           "message": {
+            "text": "ID abcdef012345 is not a manual ID of a ManualIdLevel: lower-case letters, digits and hyphens, starting with a letter, and not twelve hex digits"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-id-format/schema-id-format-violation-hex.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "abcdef012345"
+          }
+        },
+        {
+          "ruleId": "schema/id-format",
+          "ruleIndex": 32,
+          "level": "error",
+          "message": {
+            "text": "ID Major_Harm is not a manual ID of a ManualIdLevel: lower-case letters, digits and hyphens, starting with a letter, and not twelve hex digits"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cases/schema-id-format/schema-id-format-violation-manual.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "Major_Harm"
+          }
+        },
+        {
+          "ruleId": "schema/id-format",
+          "ruleIndex": 32,
+          "level": "error",
+          "message": {
             "text": "ID WID-7 is not WID-NNNN, the form of a Widget ID"
           },
           "locations": [
@@ -2020,7 +2068,7 @@
           "ruleIndex": 40,
           "level": "error",
           "message": {
-            "text": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
+            "text": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, ManualIdLevel, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
           },
           "locations": [
             {
@@ -2230,7 +2278,7 @@
           "ruleIndex": 34,
           "level": "error",
           "message": {
-            "text": "field \"widget\": target \"Nothing\" is not a declared type (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
+            "text": "field \"widget\": target \"Nothing\" is not a declared type (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, ManualIdLevel, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
           },
           "locations": [
             {
