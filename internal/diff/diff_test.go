@@ -9,6 +9,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
+	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/load"
 	"github.com/dynamatt/provenance/internal/repo"
@@ -151,7 +152,7 @@ func TestCompare(t *testing.T) {
 		// Reformatted and moved, with three values changed: no change
 		// but those.
 		"P/PRT-0001.md":       "",
-		"Parts/housing.md":    "---\nid: PRT-0001\ntype: Part\ntitle: \"Housing\"\nweight: 2.5\nstatus: approved\nuses:\n  - PRT-0002\n  - PRT-0003\nsteps:\n  - action: Weigh\n    check: 2.5 kg\n  - action: Drop\n    check: no cracks\n---\nThe housing holds the board.\n\nIt is 6 mm thick.\n",
+		"Parts/PRT-0001.md":   "---\nid: PRT-0001\ntype: Part\ntitle: \"Housing\"\nweight: 2.5\nstatus: approved\nuses:\n  - PRT-0002\n  - PRT-0003\nsteps:\n  - action: Weigh\n    check: 2.5 kg\n  - action: Drop\n    check: no cracks\n---\nThe housing holds the board.\n\nIt is 6 mm thick.\n",
 		"O/OTH-0001.md":       "",
 		"O/OTH-0002.md":       "---\nid: OTH-0002\ntype: Other\ntitle: New\n---\n",
 		"P/PRT-0004.md":       "---\nid: PRT-0004\ntype: Other\ntitle: Washer\n---\n",
@@ -190,6 +191,35 @@ REP-0001  Report  changed (derived)
 	}
 	if d2 := tr.diff(new, new); d2.Changed() {
 		t.Errorf("a commit differs from itself: %+v", d2)
+	}
+}
+
+// Entities are matched by identity (DES-0059): an ID renamed, with every
+// link to it, is one entity renamed and no change to those linking to it;
+// a file renamed to its identity's digits, as fmt does, is no change.
+func TestCompareRename(t *testing.T) {
+	tr := newRepo(t)
+	old := tr.commit(with(schemaFiles, map[string]string{
+		"P/PRT-0001.md": "---\nid: PRT-0001\ntype: Part\ntitle: Housing\nuses: [PRT-0002]\n---\nHolds [[PRT-0002]].\n",
+		"P/PRT-0002.md": "---\nid: PRT-0002\ntype: Part\ntitle: Board\n---\n",
+		"P/PRT-0003.md": "---\nid: PRT-0003\ntype: Part\ntitle: Screw\n---\n",
+	}))
+	new := tr.commit(map[string]string{
+		"P/PRT-0001.md": "---\nid: PRT-0001\ntype: Part\ntitle: Housing\nuses: [PRT-0012]\n---\nHolds [[PRT-0012]].\n",
+		"P/PRT-0002.md": "---\nid: PRT-0012\ntype: Part\ntitle: Board\n---\n",
+		"P/PRT-0003.md": "",
+		"P/" + entity.NameIdentity("PRT-0003") + ".md": "---\nid: PRT-0003\ntype: Part\ntitle: Screw\n---\n",
+	})
+	got, err := tr.diff(old, new).Text()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `diff ` + history.Short(old) + ` → ` + history.Short(new) + `
+PRT-0012  Part  renamed from PRT-0002
+1 entity: 1 renamed
+`
+	if string(got) != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
 

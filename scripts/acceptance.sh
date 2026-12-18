@@ -82,13 +82,13 @@ cd ..
 
 # E1.2: entity discovery and parsing.
 "$PROV" export website >/dev/null
-for id in USR-0001 USR-0002 REQ-0001 REQ-0002 REQ-0003 DES-0001 SEV-0001 SEV-0002 SEV-0003 \
-	OCC-0001 OCC-0002 OCC-0003 RSK-0001 VER-0001 VER-0002 EVD-0001 EVD-0002 ECO-0001 DOC-0001 DOC-0002; do
+for id in USR-0001 USR-0002 REQ-0001 REQ-0002 REQ-0003 DES-0001 negligible serious critical \
+	improbable occasional frequent RSK-0001 VER-0001 VER-0002 EVD-0001 EVD-0002 ECO-0001 DOC-0001 DOC-0002; do
 	expect 0 ">$id<"                      cat _site/index.html
 done
 expect 0 '<h2>Verification Evidence</h2>' cat _site/index.html
-cp REQ/REQ-0001.md REQ/copy.md
-expect 2 '^export: duplicate entity ID REQ-0001 in REQ/REQ-0001\.md and REQ/copy\.md$' "$PROV" export website
+cp REQ/b8ad0486cc07.md REQ/copy.md
+expect 2 '^export: duplicate entity ID REQ-0001 in REQ/b8ad0486cc07\.md and REQ/copy\.md$' "$PROV" export website
 rm REQ/copy.md
 
 # E1.3: schema loading and default entity pages. (Requirement has a project
@@ -105,7 +105,7 @@ mv schema/Requirement.yaml.orig schema/Requirement.yaml
 
 # E1.4: links, reverse links and list fields.
 "$PROV" export website >/dev/null
-expect 1 ''                               grep -q '^verified_by:' REQ/REQ-0001.md
+expect 1 ''                               grep -q '^verified_by:' REQ/b8ad0486cc07.md
 # REQ-0001's file never names VER-0001, so any link to it on the page comes
 # from the derived verified_by facet (whichever template renders the page).
 expect 0 'href="VER-0001\.html"'            cat _site/entities/REQ-0001.html
@@ -116,10 +116,10 @@ expect 0 '<th>implemented_by</th><td><a class="id" href="REQ-0001\.html"' cat _s
 expect 0 '<th>Mitigates</th><td><a class="id" href="RSK-0001\.html"' cat _site/entities/DES-0001.html
 expect 0 '<td>BES-2201</td>'                cat _site/entities/EVD-0001.html
 expect 0 '<td>PCP-0087</td>'                cat _site/entities/EVD-0001.html
-sed -i.orig 's/^  - REQ-0001$/  - REQ-9999/' DES/DES-0001.md
+sed -i.orig 's/^  - REQ-0001$/  - REQ-9999/' DES/8a630df71096.md
 expect 0 '^exported website to _site$'    "$PROV" export website
 expect 0 'REQ-9999</span> <span class="unresolved">unresolved</span>' cat _site/entities/DES-0001.html
-mv DES/DES-0001.md.orig DES/DES-0001.md
+mv DES/8a630df71096.md.orig DES/8a630df71096.md
 
 # E1.5: Markdown and wikilinks.
 "$PROV" export website >/dev/null
@@ -128,10 +128,10 @@ expect 0 'ceiling is <a class="ref" href="REQ-0002\.html"[^>]*>Single-fault ampl
 expect 0 '<section class="embed" data-entity="REQ-0003" data-type="Requirement">' cat _site/entities/DOC-0001.html
 expect 0 'The pulse-generator ASIC shall enforce' cat _site/entities/DOC-0001.html
 expect 0 '<h2><span class="section-number">[0-9.]+</span> Scope</h2>' cat _site/entities/DOC-0001.html
-cp DOC/DOC-0001.md "$WORK/DOC-0001.md"
-printf '\n![[DOC-0001]]\n' >> DOC/DOC-0001.md
-expect 2 '^export: DOC/DOC-0001\.md: embed cycle DOC-0001 → DOC-0001$' "$PROV" export website
-cp "$WORK/DOC-0001.md" DOC/DOC-0001.md
+cp DOC/4637e000393f.md "$WORK/DOC-0001.md"
+printf '\n![[DOC-0001]]\n' >> DOC/4637e000393f.md
+expect 2 '^export: DOC/4637e000393f\.md: embed cycle DOC-0001 → DOC-0001$' "$PROV" export website
+cp "$WORK/DOC-0001.md" DOC/4637e000393f.md
 
 # E1.6: project templates and site-level overrides.
 "$PROV" export website >/dev/null
@@ -174,26 +174,26 @@ mv schema/Evidence.yaml.orig schema/Evidence.yaml
 DOC_FLAT="tr -d '\\n' < _site/entities/DOC-0001.html"
 expect 0 '<h2><span class="section-number">[0-9.]+</span> Requirements</h2><p>[^<]*</p><div class="query"><section class="embed" data-entity="REQ-0001" data-type="Requirement">.*</section><section class="embed" data-entity="REQ-0002" data-type="Requirement">' sh -c "$DOC_FLAT"
 expect 0 '^1$' sh -c "grep -o 'data-entity=\"REQ-0003\"' _site/entities/DOC-0001.html | wc -l"  # only the ![[REQ-0003]] embed
-sed -i.orig 's/^status: approved/status: draft/' REQ/REQ-0002.md
+sed -i.orig 's/^status: approved/status: draft/' REQ/c28503eae445.md
 "$PROV" export website >/dev/null
 expect 1 '' grep -q 'data-entity="REQ-0002"' _site/entities/DOC-0001.html
-mv REQ/REQ-0002.md.orig REQ/REQ-0002.md
-sed -i.orig 's/operator: equals/operator: "="/' DOC/DOC-0001.md
-expect 2 '^export: DOC/DOC-0001\.md:[0-9]+: query block: unknown operator "=" \(valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a\)$' "$PROV" export website
-mv DOC/DOC-0001.md.orig DOC/DOC-0001.md
+mv REQ/c28503eae445.md.orig REQ/c28503eae445.md
+sed -i.orig 's/operator: equals/operator: "="/' DOC/4637e000393f.md
+expect 2 '^export: DOC/4637e000393f\.md:[0-9]+: query block: unknown operator "=" \(valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a\)$' "$PROV" export website
+mv DOC/4637e000393f.md.orig DOC/4637e000393f.md
 
 # E1.9: calculated fields. RSK-0001's row_rating is severity × occurrence
-# per failure mode (SEV-0003 = 5; OCC-0001 = 1, OCC-0002 = 3) and
+# per failure mode (critical = 5; improbable = 1, occasional = 3) and
 # overall_risk_rating their maximum; both follow a changed score.
 "$PROV" export website >/dev/null
 RSK_FLAT="tr -d '\\n' < _site/entities/RSK-0001.html"
-expect 0 'OCC-0001</a></td><td>5</td>.*OCC-0002</a></td><td>15</td>' sh -c "$RSK_FLAT"
+expect 0 'improbable</a></td><td>5</td>.*occasional</a></td><td>15</td>' sh -c "$RSK_FLAT"
 expect 0 '<tr><th>Overall risk rating</th><td>15</td></tr>' sh -c "$RSK_FLAT"
-sed -i.orig 's/^score: 3/score: 4/' OCC/OCC-0002.md
+sed -i.orig 's/^score: 3/score: 4/' OCC/32283667c38b.md
 "$PROV" export website >/dev/null
-expect 0 'OCC-0002</a></td><td>20</td>' sh -c "$RSK_FLAT"
+expect 0 'occasional</a></td><td>20</td>' sh -c "$RSK_FLAT"
 expect 0 '<tr><th>Overall risk rating</th><td>20</td></tr>' sh -c "$RSK_FLAT"
-mv OCC/OCC-0002.md.orig OCC/OCC-0002.md
+mv OCC/32283667c38b.md.orig OCC/32283667c38b.md
 
 # E1.9a: multi-type query blocks. DOC-0002 selects Risk and Requirement in
 # one block, ordered together by order (ties by ID); a field only Risk has
@@ -201,12 +201,12 @@ mv OCC/OCC-0002.md.orig OCC/OCC-0002.md
 "$PROV" export website >/dev/null
 DOC2_ORDER="grep -o 'embed\" data-entity=\"[A-Z]*-[0-9]*\"' _site/entities/DOC-0002.html | tr -d '\\n'"
 expect 0 '^embed" data-entity="REQ-0001"embed" data-entity="RSK-0001"embed" data-entity="REQ-0002"embed" data-entity="REQ-0003"$' sh -c "$DOC2_ORDER"
-sed -i.orig 's/^order_by: order/where: {field: hazard, operator: exists}\norder_by: order/' DOC/DOC-0002.md
+sed -i.orig 's/^order_by: order/where: {field: hazard, operator: exists}\norder_by: order/' DOC/bb427ea36d47.md
 "$PROV" export website >/dev/null
 expect 0 '^embed" data-entity="RSK-0001"$' sh -c "$DOC2_ORDER"
-sed -i 's/field: hazard,/field: hazrd,/' DOC/DOC-0002.md
-expect 2 '^export: DOC/DOC-0002\.md:[0-9]+: query block: neither Risk nor Requirement has a field "hazrd"$' "$PROV" export website
-mv DOC/DOC-0002.md.orig DOC/DOC-0002.md
+sed -i 's/field: hazard,/field: hazrd,/' DOC/bb427ea36d47.md
+expect 2 '^export: DOC/bb427ea36d47\.md:[0-9]+: query block: neither Risk nor Requirement has a field "hazrd"$' "$PROV" export website
+mv DOC/bb427ea36d47.md.orig DOC/bb427ea36d47.md
 
 # E1.9b: per-query templates. DOC-0002 shows requirements through the named
 # requirement-checklist template and RSK-0001 through risk-summary, while
@@ -218,21 +218,21 @@ expect 0 '<section class="embed" data-entity="REQ-0001" data-type="Requirement">
 expect 0 '<section class="embed" data-entity="RSK-0001" data-type="Risk"><article class="risk-summary" id="RSK-0001">' sh -c "$DOC2_FLAT"
 expect 0 '<h3 class="requirement-title"><span class="section-number">[0-9.]+</span> <span class="req-id">REQ-0001</span>' cat _site/entities/DOC-0001.html
 mv templates/risk-summary.tmpl "$WORK/risk-summary.tmpl"
-expect 2 '^export: DOC/DOC-0002\.md:[0-9]+: query block: unknown template "risk-summary": there is no templates/risk-summary\.tmpl' "$PROV" export website
+expect 2 '^export: DOC/bb427ea36d47\.md:[0-9]+: query block: unknown template "risk-summary": there is no templates/risk-summary\.tmpl' "$PROV" export website
 mv "$WORK/risk-summary.tmpl" templates/risk-summary.tmpl
-sed -i.orig '/^templates:/d; /^  Requirement: requirement-checklist/d; /^  Risk: risk-summary/d' DOC/DOC-0002.md
+sed -i.orig '/^templates:/d; /^  Requirement: requirement-checklist/d; /^  Risk: risk-summary/d' DOC/bb427ea36d47.md
 "$PROV" export website >/dev/null
 expect 1 '' grep -q 'checklist-item' _site/entities/DOC-0002.html
 expect 0 '<h3 class="requirement-title"><span class="section-number">[0-9.]+</span> <span class="req-id">REQ-0001</span>' cat _site/entities/DOC-0002.html
-mv DOC/DOC-0002.md.orig DOC/DOC-0002.md
+mv DOC/bb427ea36d47.md.orig DOC/bb427ea36d47.md
 
 # E1.10: --scope. A Document scope renders that Document as the main page
 # with only what it pulls in; an entity with nothing to pull in is alone, its
 # links outside the scope plain IDs; a query file scopes to its results.
-expect 0 "^exported website to $WORK/_doc\$" "$PROV" export website --scope DOC/DOC-0001.md --out "$WORK/_doc"
+expect 0 "^exported website to $WORK/_doc\$" "$PROV" export website --scope DOC/4637e000393f.md --out "$WORK/_doc"
 expect 0 '<h1>System Requirements Specification</h1>' cat "$WORK/_doc/index.html"
 expect 0 '^DOC-0001\.html REQ-0001\.html REQ-0002\.html REQ-0003\.html $' sh -c "ls '$WORK/_doc/entities' | tr '\\n' ' '"
-expect 0 '' "$PROV" export website --scope REQ/REQ-0001.md --out "$WORK/_req"
+expect 0 '' "$PROV" export website --scope REQ/b8ad0486cc07.md --out "$WORK/_req"
 expect 0 '^REQ-0001\.html$' ls "$WORK/_req/entities"
 expect 0 '<span class="ref out-of-scope">USR-0001</span>' cat "$WORK/_req/index.html"
 expect 0 '' "$PROV" export website --scope scopes/approved-requirements.yaml --out "$WORK/_q"
@@ -251,18 +251,18 @@ expect 0 '^sha256:[0-9a-f]{64}$' echo "$HASH"
 expect 0 "content hash <code>$HASH</code>" cat _site/entities/DOC-0001.html
 expect 0 '' "$PROV" verify content --expected "$HASH"
 expect 1 'does not match the expected sha256:0$' "$PROV" verify content --expected sha256:0
-echo " " >> DES/DES-0001.md
+echo " " >> DES/8a630df71096.md
 expect 0 "^$HASH-dirty\$" "$PROV" verify content
-git checkout -q DES/DES-0001.md
+git checkout -q DES/8a630df71096.md
 PIN=$(git rev-parse HEAD)
 last_changed() { "$PROV" export website >/dev/null && grep -o 'last changed in <code>[0-9a-f]*' _site/entities/DOC-0001.html; }
 BEFORE=$(last_changed)
 # gc.auto=0: a commit must not start a background repack while an export
 # reads the objects (the checkout is reused, so loose objects pile up).
 gitc() { git -c user.name=Acceptance -c user.email=acceptance@example.com -c commit.gpgsign=false -c gc.auto=0 "$@"; }
-sed -i 's/^order: 1/order: 1 /' ECO/ECO-0001.md && gitc commit -qam "Edit ECO-0001"
+sed -i 's/^order: 1/order: 1 /' ECO/28039314dce5.md && gitc commit -qam "Edit ECO-0001"
 expect 0 "^$BEFORE\$" last_changed
-sed -i 's/^order: 1/order: 1 /' REQ/REQ-0001.md && gitc commit -qam "Edit REQ-0001"
+sed -i 's/^order: 1/order: 1 /' REQ/b8ad0486cc07.md && gitc commit -qam "Edit REQ-0001"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" last_changed
 expect 0 '<td>Edit REQ-0001</td>' cat _site/entities/DOC-0001.html
 # Only what a page shows counts: the stylesheet is a separate file; a
@@ -271,7 +271,7 @@ AFTER=$(last_changed)
 echo "/* tweak */" >> templates/style.css && gitc commit -qam "Restyle"
 expect 0 "^$AFTER\$" last_changed
 rsk_changed() { "$PROV" export website >/dev/null && grep -o 'last changed in <code>[0-9a-f]*' _site/entities/RSK-0001.html; }
-sed -i 's/^label: Critical/label: Critical /' SEV/SEV-0003.md && gitc commit -qam "Edit SEV-0003"
+sed -i 's/^label: Critical/label: Critical /' SEV/b8a4f515904d.md && gitc commit -qam "Edit critical"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" rsk_changed
 echo "<!-- layout -->" >> templates/_layout.tmpl && gitc commit -qam "Edit layout"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" last_changed
@@ -289,9 +289,9 @@ expect 0 '<img src="\.\./assets/control-loop\.svg"' cat _site/entities/DOC-0001.
 expect 0 '<a class="ref xref" href="#caption-bench-setup">Figure 3</a>' cat _site/entities/EVD-0001.html
 expect 0 '^bench-setup\.jpg control-loop\.svg ecap-response\.png evd-0001-profile-1\.svg evd-0001-pulse\.svg evd-0002-lead-open\.svg $' sh -c "ls _site/assets | tr '\\n' ' '"
 expect 0 '' cmp assets/ecap-response.png _site/assets/ecap-response.png
-cp DOC/DOC-0001.md "$WORK/DOC-0001.md"
+cp DOC/4637e000393f.md "$WORK/DOC-0001.md"
 python3 - <<'PY'
-p = "DOC/DOC-0001.md"
+p = "DOC/4637e000393f.md"
 s = open(p, newline="").read()
 nl = "\r\n" if "\r\n" in s else "\n"
 first = "![Closed-loop amplitude control]"
@@ -301,12 +301,12 @@ PY
 "$PROV" export website >/dev/null
 expect 0 '<a class="ref xref" href="#caption-control-loop">Figure 2</a>' cat _site/entities/DOC-0001.html
 expect 0 '<a class="ref xref" href="#caption-ecap-response">Figure 3</a>' cat _site/entities/DOC-0001.html
-sed -i 's/^kind: table/kind: chart/' DOC/DOC-0001.md
-expect 2 '^export: DOC/DOC-0001\.md:[0-9]+: unknown caption kind "chart" \(kinds: equation, figure, table\)$' "$PROV" export website
-cp "$WORK/DOC-0001.md" DOC/DOC-0001.md
-sed -i.orig 's|(\.\./assets/control-loop\.svg)|(../assets/missing.svg)|' DOC/DOC-0001.md
-expect 2 '^export: DOC/DOC-0001\.md:[0-9]+: image assets/missing\.svg does not exist$' "$PROV" export website
-mv DOC/DOC-0001.md.orig DOC/DOC-0001.md
+sed -i 's/^kind: table/kind: chart/' DOC/4637e000393f.md
+expect 2 '^export: DOC/4637e000393f\.md:[0-9]+: unknown caption kind "chart" \(kinds: equation, figure, table\)$' "$PROV" export website
+cp "$WORK/DOC-0001.md" DOC/4637e000393f.md
+sed -i.orig 's|(\.\./assets/control-loop\.svg)|(../assets/missing.svg)|' DOC/4637e000393f.md
+expect 2 '^export: DOC/4637e000393f\.md:[0-9]+: image assets/missing\.svg does not exist$' "$PROV" export website
+mv DOC/4637e000393f.md.orig DOC/4637e000393f.md
 
 # E1.13a: reference lists. DOC-0001's Document template lists what the page
 # cites, with nothing added to its Markdown: internal entities, then the
@@ -321,17 +321,17 @@ refs() { grep -o 'href="REF-000[0-9]\.html" title="[^"]*">REF-000[0-9]</a>)</li>
 expect 0 '^REF-0003 REF-0002 REF-0001 $' refs
 expect 0 '<h3><span class="section-number">[0-9.]+</span> Internal</h3>' cat _site/entities/DOC-0001.html
 expect 1 '' grep -q 'class="references"' _site/entities/REQ-0003.html
-sed -i.orig 's/^repository updates what/repository (or [[REF-0002]]) updates what/' DOC/DOC-0001.md
+sed -i.orig 's/^repository updates what/repository (or [[REF-0002]]) updates what/' DOC/4637e000393f.md
 "$PROV" export website >/dev/null
 expect 0 '^REF-0002 REF-0003 REF-0001 $' refs
-mv DOC/DOC-0001.md.orig DOC/DOC-0001.md
-"$PROV" export website --scope DOC/DOC-0001.md --out "$WORK/doc" >/dev/null
+mv DOC/4637e000393f.md.orig DOC/4637e000393f.md
+"$PROV" export website --scope DOC/4637e000393f.md --out "$WORK/doc" >/dev/null
 expect 0 '<span class="ref out-of-scope">REF-0003</span>\)</li>' cat "$WORK/doc/index.html"
 PIN=$(git rev-parse HEAD)
 gitc rm -q templates/_cite.tmpl && gitc commit -qm "Drop _cite.tmpl"
 req3_changed() { "$PROV" export website >/dev/null && grep -o 'last changed in <code>[0-9a-f]*' _site/entities/REQ-0003.html; }
 BEFORE=$(req3_changed)
-sed -i 's/^year: 2020/year: 2020 /' REF/REF-0002.md && gitc commit -qam "Edit REF-0002"
+sed -i 's/^year: 2020/year: 2020 /' REF/f5c93d230c2e.md && gitc commit -qam "Edit REF-0002"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" last_changed
 expect 0 "^$BEFORE\$" req3_changed
 git checkout -q --detach "$PIN"
@@ -362,7 +362,7 @@ BEFORE=$(req1_changed)
 sed -i 's/^\[{{link/[{{- link/' templates/_cite.tmpl && gitc commit -qam "Edit _cite.tmpl"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" last_changed
 expect 0 "^$BEFORE\$" req1_changed
-sed -i 's/^year: 2020/year: 2020 /' REF/REF-0002.md && gitc commit -qam "Edit REF-0002"
+sed -i 's/^year: 2020/year: 2020 /' REF/f5c93d230c2e.md && gitc commit -qam "Edit REF-0002"
 expect 0 "^last changed in <code>$(git rev-parse --short=7 HEAD)\$" req3_changed
 git checkout -q --detach "$PIN"
 
@@ -388,20 +388,20 @@ git worktree remove --force "$WORK/worktree"
 # the rules). Tool and usage errors exit 2. --out writes the report to a
 # file; --path validates another repository.
 expect 0 '^0 errors, 3 warnings$'          "$PROV" validate
-cp REQ/REQ-0002.md REQ/copy.md
-sed -i '2s/.*/id: OCC-0003: x/' OCC/OCC-0003.md
+cp REQ/c28503eae445.md REQ/copy.md
+sed -i '2s/.*/id: frequent: x/' OCC/62ae86d7cee5.md
 printf -- '---\nid: REQ-0099\ntitle: no type\n---\n' > REQ/half.md
-expect 1 '^OCC/OCC-0003\.md:2: error \[content/frontmatter\] invalid frontmatter: mapping values are not allowed in this context$' "$PROV" validate
-expect 1 '^REQ/REQ-0002\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/copy\.md \(REQ-0002\)$' "$PROV" validate
-expect 1 '^REQ/copy\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/REQ-0002\.md \(REQ-0002\)$' "$PROV" validate
+expect 1 '^OCC/62ae86d7cee5\.md:2: error \[content/frontmatter\] invalid frontmatter: mapping values are not allowed in this context$' "$PROV" validate
+expect 1 '^REQ/c28503eae445\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/copy\.md \(REQ-0002\)$' "$PROV" validate
+expect 1 '^REQ/copy\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/c28503eae445\.md \(REQ-0002\)$' "$PROV" validate
 expect 1 '^REQ/half\.md:2: error \[content/frontmatter\] frontmatter has an id but no type, so the file is not read as an entity$' "$PROV" validate
 expect 1 '^4 errors, 3 warnings$'          "$PROV" validate
 expect 1 '^validate: 4 errors, 3 warnings$' "$PROV" validate --output text="$WORK/reports/v.txt"
 expect 0 '^4 errors, 3 warnings$'          tail -n 1 "$WORK/reports/v.txt"
-git checkout -q -- OCC/OCC-0003.md && rm REQ/copy.md REQ/half.md
-sed -i 's/^type: Risk/type: Rsk/' RSK/RSK-0001.md
-expect 1 '^RSK/RSK-0001\.md:3: error \[schema/unknown-type\] type "Rsk" is not declared in schema/ ' "$PROV" validate
-git checkout -q -- RSK/RSK-0001.md
+git checkout -q -- OCC/62ae86d7cee5.md && rm REQ/copy.md REQ/half.md
+sed -i 's/^type: Risk/type: Rsk/' RSK/b007d5274c11.md
+expect 1 '^RSK/b007d5274c11\.md:3: error \[schema/unknown-type\] type "Rsk" is not declared in schema/ ' "$PROV" validate
+git checkout -q -- RSK/b007d5274c11.md
 sed -i 's/type: ApprovalStatus/type: AprovalStatus/' schema/Requirement.yaml
 expect 1 '^schema/Requirement\.yaml:21: error \[schema/file\] field "status": unknown type "AprovalStatus"' "$PROV" validate
 expect 1 '^16 rules not run: the schema has errors$' "$PROV" validate
@@ -417,24 +417,24 @@ cd "$EXAMPLE_DIR"
 # a required field not set, a key the DSL doesn't have (default: included),
 # a value not of its type, an ID not of its type's form. Each exits 1 at its
 # line; a declaration nothing uses is a warning only.
-sed -i 's/^order: 1/order: 1\ncolour: red/' REQ/REQ-0001.md
-expect 1 '^REQ/REQ-0001\.md:12: error \[schema/unknown-field\] Requirement has no field "colour" \(fields: ' "$PROV" validate
-git checkout -q -- REQ/REQ-0001.md
-sed -i 's/^status: approved/status: aproved/' REQ/REQ-0001.md
-expect 1 '^REQ/REQ-0001\.md:7: error \[schema/enum-value\] status: "aproved" is not one of ApprovalStatus: draft, in_review, approved, deprecated \(REQ-0001\)$' "$PROV" validate
-git checkout -q -- REQ/REQ-0001.md
-sed -i '/^title:/d' REQ/REQ-0001.md
-expect 1 '^REQ/REQ-0001\.md:2: error \[schema/required\] required field title is not set \(REQ-0001\)$' "$PROV" validate
-git checkout -q -- REQ/REQ-0001.md
+sed -i 's/^order: 1/order: 1\ncolour: red/' REQ/b8ad0486cc07.md
+expect 1 '^REQ/b8ad0486cc07\.md:12: error \[schema/unknown-field\] Requirement has no field "colour" \(fields: ' "$PROV" validate
+git checkout -q -- REQ/b8ad0486cc07.md
+sed -i 's/^status: approved/status: aproved/' REQ/b8ad0486cc07.md
+expect 1 '^REQ/b8ad0486cc07\.md:7: error \[schema/enum-value\] status: "aproved" is not one of ApprovalStatus: draft, in_review, approved, deprecated \(REQ-0001\)$' "$PROV" validate
+git checkout -q -- REQ/b8ad0486cc07.md
+sed -i '/^title:/d' REQ/b8ad0486cc07.md
+expect 1 '^REQ/b8ad0486cc07\.md:2: error \[schema/required\] required field title is not set \(REQ-0001\)$' "$PROV" validate
+git checkout -q -- REQ/b8ad0486cc07.md
 sed -i 's/^\(    type: ApprovalStatus\)/\1\n    default: draft/' schema/Design.yaml
 expect 1 '^schema/Design\.yaml:[0-9]+: error \[schema/unknown-key\] field "status": unknown key "default": fields have no defaults' "$PROV" validate
 git checkout -q -- schema/Design.yaml
-sed -i 's/^execution_date: .*/execution_date: 2026-13-04/' VER/EVD-0001.md
-expect 1 '^VER/EVD-0001\.md:5: error \[schema/invalid-value\] execution_date: not a date \(YYYY-MM-DD\), got 2026-13-04 \(EVD-0001\)$' "$PROV" validate
-git checkout -q -- VER/EVD-0001.md
-sed -i 's/^id: DES-0001/id: DES-01/' DES/DES-0001.md
-expect 1 '^DES/DES-0001\.md:2: error \[schema/id-format\] ID DES-01 is not DES-NNNN' "$PROV" validate
-git checkout -q -- DES/DES-0001.md
+sed -i 's/^execution_date: .*/execution_date: 2026-13-04/' VER/8ea3a2d9d737.md
+expect 1 '^VER/8ea3a2d9d737\.md:5: error \[schema/invalid-value\] execution_date: not a date \(YYYY-MM-DD\), got 2026-13-04 \(EVD-0001\)$' "$PROV" validate
+git checkout -q -- VER/8ea3a2d9d737.md
+sed -i 's/^id: DES-0001/id: DES-01/' DES/8a630df71096.md
+expect 1 '^DES/8a630df71096\.md:2: error \[schema/id-format\] ID DES-01 is not DES-NNNN' "$PROV" validate
+git checkout -q -- DES/8a630df71096.md
 printf 'enum: Unused\nvalues: [a]\n' > schema/enums/Unused.yaml
 expect 0 '^schema/enums/Unused\.yaml:1: warning \[schema/unused-enum\] enum Unused is not used by any field$' "$PROV" validate
 expect 0 '^0 errors, 4 warnings$'              "$PROV" validate
@@ -445,20 +445,20 @@ rm schema/enums/Unused.yaml
 # missing image, a wikilink to no entity, a block this version can't
 # render; export still stops at the first. A link field to an entity of a
 # type its field doesn't allow is reported too.
-sed -i '52s/operator: equals/operator: "="/' DOC/DOC-0001.md
-sed -i '34s|../assets/ecap-response.png|../assets/missing.png|' DOC/DOC-0001.md
-sed -i '65s/\[\[REQ-0002\]\]/[[REQ-0999]]/' DOC/DOC-0001.md
-printf '\n```mermaid\ngraph TD\n```\n' >> DOC/DOC-0001.md
-expect 1 '^DOC/DOC-0001\.md:34: error \[content/image\] image assets/missing\.png does not exist \(DOC-0001\)$' "$PROV" validate
-expect 1 '^DOC/DOC-0001\.md:52: error \[content/query\] query block: unknown operator "="' "$PROV" validate
-expect 1 '^DOC/DOC-0001\.md:65: error \[links/unresolved\] \[\[REQ-0999\]\]: no entity REQ-0999 \(DOC-0001\)$' "$PROV" validate
-expect 1 '^DOC/DOC-0001\.md:[0-9]+: error \[content/unrendered-block\] mermaid block: ' "$PROV" validate
+sed -i '52s/operator: equals/operator: "="/' DOC/4637e000393f.md
+sed -i '34s|../assets/ecap-response.png|../assets/missing.png|' DOC/4637e000393f.md
+sed -i '65s/\[\[REQ-0002\]\]/[[REQ-0999]]/' DOC/4637e000393f.md
+printf '\n```mermaid\ngraph TD\n```\n' >> DOC/4637e000393f.md
+expect 1 '^DOC/4637e000393f\.md:34: error \[content/image\] image assets/missing\.png does not exist \(DOC-0001\)$' "$PROV" validate
+expect 1 '^DOC/4637e000393f\.md:52: error \[content/query\] query block: unknown operator "="' "$PROV" validate
+expect 1 '^DOC/4637e000393f\.md:65: error \[links/unresolved\] \[\[REQ-0999\]\]: no entity REQ-0999 \(DOC-0001\)$' "$PROV" validate
+expect 1 '^DOC/4637e000393f\.md:[0-9]+: error \[content/unrendered-block\] mermaid block: ' "$PROV" validate
 expect 1 '^4 errors, 3 warnings$'           "$PROV" validate
-expect 2 '^export: DOC/DOC-0001\.md:52: query block: unknown operator "="' "$PROV" export website --out "$WORK/broken"
-git checkout -q -- DOC/DOC-0001.md
-sed -i 's/^  - USR-0001$/  - REQ-0002/' REQ/REQ-0001.md
-expect 1 '^REQ/REQ-0001\.md:10: error \[links/target-type\] implements: REQ-0002 is of type Requirement, but implements links only to UserNeed \(REQ-0001\)$' "$PROV" validate
-git checkout -q -- REQ/REQ-0001.md
+expect 2 '^export: DOC/4637e000393f\.md:52: query block: unknown operator "="' "$PROV" export website --out "$WORK/broken"
+git checkout -q -- DOC/4637e000393f.md
+sed -i 's/^  - USR-0001$/  - REQ-0002/' REQ/b8ad0486cc07.md
+expect 1 '^REQ/b8ad0486cc07\.md:10: error \[links/target-type\] implements: REQ-0002 is of type Requirement, but implements links only to UserNeed \(REQ-0001\)$' "$PROV" validate
+git checkout -q -- REQ/b8ad0486cc07.md
 printf 'x\n' > templates/spare.tmpl
 expect 0 '^templates/spare\.tmpl: warning \[content/unused-template\] named template spare is not chosen by any query block$' "$PROV" validate
 rm templates/spare.tmpl
@@ -470,16 +470,16 @@ rm templates/spare.tmpl
 # its section. The removed forms are reported with the form that replaced them.
 "$PROV" export website >/dev/null
 expect 0 '^10$'                           sh -c "grep -o 'class=\"query-empty\"' _site/entities/DOC-0003.html | wc -l"
-sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/EVD-0001.md
-sed -i 's/^build_date: 2026-08-06/build_date: 2026-08-20/' BLD/BLD-0002.md
+sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/8ea3a2d9d737.md
+sed -i 's/^build_date: 2026-08-06/build_date: 2026-08-20/' BLD/453aa10456e8.md
 "$PROV" export website >/dev/null
 DOC3_FLAT="tr -d '\\n' < _site/entities/DOC-0003.html"
 expect 0 '[> ]Equipment calibration</h2>.*href="EVD-0001\.html".*[> ]Evidence before its build</h2>.*href="EVD-0002\.html".*[> ]Verification coverage</h2>' sh -c "$DOC3_FLAT"
 expect 0 '^8$'                            sh -c "grep -o 'class=\"query-empty\"' _site/entities/DOC-0003.html | wc -l"
 git checkout -q -- VER BLD
-sed -i 's/^  field: equipment_used/  field: {list: equipment_used, subfield: calibration_due_date}/' DOC/DOC-0003.md
-expect 1 '^DOC/DOC-0003\.md:[0-9]+: error \[content/query\] query block: \{list: L, subfield: S\} is now a sub-query: \{field: L, where: \{field: S, …\}\} \(DOC-0003\)$' "$PROV" validate
-git checkout -q -- DOC/DOC-0003.md
+sed -i 's/^  field: equipment_used/  field: {list: equipment_used, subfield: calibration_due_date}/' DOC/c3e6d1a84681.md
+expect 1 '^DOC/c3e6d1a84681\.md:[0-9]+: error \[content/query\] query block: \{list: L, subfield: S\} is now a sub-query: \{field: L, where: \{field: S, …\}\} \(DOC-0003\)$' "$PROV" validate
+git checkout -q -- DOC/c3e6d1a84681.md
 
 # E2.6: aggregation, and sub-queries on from. DOC-0003 lists REQ-0003 as
 # unverified (a count over the verified_by reverse link); removing VER-0002's
@@ -489,15 +489,15 @@ git checkout -q -- DOC/DOC-0003.md
 "$PROV" export website >/dev/null
 DOC3_FLAT="tr -d '\\n' < _site/entities/DOC-0003.html"
 expect 0 '[> ]Verification coverage</h2><p>[^<]*<code>[^<]*</code>[^<]*</p><ul class="query"><li><a class="ref" href="REQ-0003\.html"' sh -c "$DOC3_FLAT"
-sed -i '/^verifies:$/,+1d' VER/VER-0002.md
-sed -i 's/^title: Amplitude ceiling — subsystem allocation/title: Single-fault amplitude ceiling/' REQ/REQ-0003.md
+sed -i '/^verifies:$/,+1d' VER/462bf77569d4.md
+sed -i 's/^title: Amplitude ceiling — subsystem allocation/title: Single-fault amplitude ceiling/' REQ/e767acdaef6d.md
 "$PROV" export website >/dev/null
 expect 0 '[> ]Verification coverage</h2>.*href="REQ-0002\.html".*href="REQ-0003\.html".*href="VER-0002\.html".*[> ]Risk-benefit analysis</h2>' sh -c "$DOC3_FLAT"
 expect 0 '[> ]Duplicate titles</h2>.*href="REQ-0002\.html".*href="REQ-0003\.html"' sh -c "$DOC3_FLAT"
 git checkout -q -- VER REQ
-sed -i 's/^  from: Requirement/  from: Requirment/' DOC/DOC-0003.md
-expect 1 '^DOC/DOC-0003\.md:[0-9]+: error \[content/query\] query block: from: unknown type "Requirment" ' "$PROV" validate
-git checkout -q -- DOC/DOC-0003.md
+sed -i 's/^  from: Requirement/  from: Requirment/' DOC/c3e6d1a84681.md
+expect 1 '^DOC/c3e6d1a84681\.md:[0-9]+: error \[content/query\] query block: from: unknown type "Requirment" ' "$PROV" validate
+git checkout -q -- DOC/c3e6d1a84681.md
 
 # E2.7: transitive links and code_blocks. DOC-0003's decomposition-cycle
 # and block-language sections are empty; making REQ-0003, which refines
@@ -505,16 +505,16 @@ git checkout -q -- DOC/DOC-0003.md
 # followed to any depth), and a python block lists the entity it is in.
 "$PROV" export website >/dev/null
 expect 0 '^10$'                           sh -c "grep -o 'class=\"query-empty\"' _site/entities/DOC-0003.html | wc -l"
-sed -i 's/^order: 2/order: 2\nparent_requirement: REQ-0003/' REQ/REQ-0002.md
-printf '\n```python\nprint("amplitude")\n```\n' >> DES/DES-0001.md
+sed -i 's/^order: 2/order: 2\nparent_requirement: REQ-0003/' REQ/c28503eae445.md
+printf '\n```python\nprint("amplitude")\n```\n' >> DES/8a630df71096.md
 "$PROV" export website >/dev/null
 DOC3_FLAT="tr -d '\\n' < _site/entities/DOC-0003.html"
 expect 0 '[> ]Decomposition cycles</h2>.*href="REQ-0002\.html".*href="REQ-0003\.html".*[> ]Block languages</h2>.*href="DES-0001\.html"' sh -c "$DOC3_FLAT"
 expect 0 '^8$'                            sh -c "grep -o 'class=\"query-empty\"' _site/entities/DOC-0003.html | wc -l"
 git checkout -q -- REQ DES
-sed -i 's/^  transitive: true/  transitive: yes/' DOC/DOC-0003.md
-expect 1 '^DOC/DOC-0003\.md:[0-9]+: error \[content/query\] query block: transitive is true or false \(DOC-0003\)$' "$PROV" validate
-git checkout -q -- DOC/DOC-0003.md
+sed -i 's/^  transitive: true/  transitive: yes/' DOC/c3e6d1a84681.md
+expect 1 '^DOC/c3e6d1a84681\.md:[0-9]+: error \[content/query\] query block: transitive is true or false \(DOC-0003\)$' "$PROV" validate
+git checkout -q -- DOC/c3e6d1a84681.md
 
 # E2.8: rule files. The example's rules run at the gate: REQ-0003's open
 # verification is a warning, and each break from E2.5–E2.7 is a violation
@@ -522,21 +522,21 @@ git checkout -q -- DOC/DOC-0003.md
 # an aggregate over an absent reverse link at the id, a cycle at each
 # member's link. A rule file with a problem is reported at its line and
 # skipped, so its own violations go.
-expect 0 '^REQ/REQ-0003\.md:2: warning \[requirement-verified\] requirement missing verification \(REQ-0003\)$' "$PROV" validate
-sed -i '/^risk_benefit_analysis:/,/^  "unacceptable"/d' RSK/RSK-0001.md
-expect 1 '^RSK/RSK-0001\.md:2: error \[risk-benefit-required\] risk-benefit analysis required when residual acceptability is unacceptable \(RSK-0001\)$' "$PROV" validate
+expect 0 '^REQ/e767acdaef6d\.md:2: warning \[requirement-verified\] requirement missing verification \(REQ-0003\)$' "$PROV" validate
+sed -i '/^risk_benefit_analysis:/,/^  "unacceptable"/d' RSK/b007d5274c11.md
+expect 1 '^RSK/b007d5274c11\.md:2: error \[risk-benefit-required\] risk-benefit analysis required when residual acceptability is unacceptable \(RSK-0001\)$' "$PROV" validate
 git checkout -q -- RSK
-sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/EVD-0001.md
-expect 1 '^VER/EVD-0001\.md:18: error \[equipment-calibration-current\] equipment calibration was not current at the time of execution \(EVD-0001\)$' "$PROV" validate
+sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/8ea3a2d9d737.md
+expect 1 '^VER/8ea3a2d9d737\.md:18: error \[equipment-calibration-current\] equipment calibration was not current at the time of execution \(EVD-0001\)$' "$PROV" validate
 git checkout -q -- VER
-sed -i '/^verifies:$/,+1d' VER/VER-0002.md
-expect 1 '^VER/VER-0002\.md:2: error \[protocol-verifies-requirement\] verification protocol not linked to any requirement \(VER-0002\)$' "$PROV" validate
-expect 1 '^REQ/REQ-0002\.md:2: warning \[requirement-verified\] requirement missing verification \(REQ-0002\)$' "$PROV" validate
+sed -i '/^verifies:$/,+1d' VER/462bf77569d4.md
+expect 1 '^VER/462bf77569d4\.md:2: error \[protocol-verifies-requirement\] verification protocol not linked to any requirement \(VER-0002\)$' "$PROV" validate
+expect 1 '^REQ/c28503eae445\.md:2: warning \[requirement-verified\] requirement missing verification \(REQ-0002\)$' "$PROV" validate
 expect 1 '^1 error, 4 warnings$'           "$PROV" validate
 git checkout -q -- VER
-sed -i 's/^order: 2/order: 2\nparent_requirement: REQ-0003/' REQ/REQ-0002.md
-expect 1 '^REQ/REQ-0002\.md:13: error \[no-requirement-decomposition-cycles\] ' "$PROV" validate
-expect 1 '^REQ/REQ-0003\.md:10: error \[no-requirement-decomposition-cycles\] ' "$PROV" validate
+sed -i 's/^order: 2/order: 2\nparent_requirement: REQ-0003/' REQ/c28503eae445.md
+expect 1 '^REQ/c28503eae445\.md:13: error \[no-requirement-decomposition-cycles\] ' "$PROV" validate
+expect 1 '^REQ/e767acdaef6d\.md:10: error \[no-requirement-decomposition-cycles\] ' "$PROV" validate
 git checkout -q -- REQ
 sed -i 's/^severity: warning/severity: fatal/' rules/requirement-verified.yaml
 expect 1 '^rules/requirement-verified\.yaml:4: error \[rules/severity\] severity is error or warning, not "fatal"$' "$PROV" validate
@@ -553,15 +553,15 @@ git checkout -q -- rules
 expect 0 ''                               "$PROV" validate --output json="$WORK/clean.json" --output junit="$WORK/clean.junit" --output sarif="$WORK/clean.sarif"
 expect 0 'validates$'                     xmllint --noout --schema "$SCHEMAS_DIR/junit-10.xsd" "$WORK/clean.junit"
 expect 0 '<testcase name="risk-benefit-required" classname="rules"></testcase>' cat "$WORK/clean.junit"
-sed -i '/^risk_benefit_analysis:/,/^  "unacceptable"/d' RSK/RSK-0001.md
-sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/EVD-0001.md
+sed -i '/^risk_benefit_analysis:/,/^  "unacceptable"/d' RSK/b007d5274c11.md
+sed -i 's/calibration_due_date: 2026-09-30/calibration_due_date: 2026-08-01/' VER/8ea3a2d9d737.md
 expect 1 '"errors": 2,'                   "$PROV" validate --output json
 expect 1 ''                               "$PROV" validate --output junit="$WORK/broken.junit" --output sarif="$WORK/broken.sarif"
 expect 0 'validates$'                     xmllint --noout --schema "$SCHEMAS_DIR/junit-10.xsd" "$WORK/broken.junit"
-expect 0 '<failure type="error" message="risk-benefit analysis required when residual acceptability is unacceptable">RSK/RSK-0001\.md:2: ' cat "$WORK/broken.junit"
+expect 0 '<failure type="error" message="risk-benefit analysis required when residual acceptability is unacceptable">RSK/b007d5274c11\.md:2: ' cat "$WORK/broken.junit"
 SARIF_FLAT="tr -d ' \n' < $WORK/broken.sarif"
-expect 0 '"ruleId":"equipment-calibration-current".{0,400}"uri":"VER/EVD-0001\.md","uriBaseId":"%SRCROOT%"},"region":\{"startLine":18\}' sh -c "$SARIF_FLAT"
-expect 0 '"ruleId":"risk-benefit-required".{0,400}"uri":"RSK/RSK-0001\.md","uriBaseId":"%SRCROOT%"},"region":\{"startLine":2\}' sh -c "$SARIF_FLAT"
+expect 0 '"ruleId":"equipment-calibration-current".{0,400}"uri":"VER/8ea3a2d9d737\.md","uriBaseId":"%SRCROOT%"},"region":\{"startLine":18\}' sh -c "$SARIF_FLAT"
+expect 0 '"ruleId":"risk-benefit-required".{0,400}"uri":"RSK/b007d5274c11\.md","uriBaseId":"%SRCROOT%"},"region":\{"startLine":2\}' sh -c "$SARIF_FLAT"
 git checkout -q -- RSK VER
 
 # E2.10: report templates. validation.html, written into the exported
@@ -577,18 +577,18 @@ expect 0 ''                               "$PROV" validate --output validation.h
 expect 0 ''                               test -f _site/index.html
 VALIDATION_FLAT="tr -d '\\n' < _site/validation.html"
 expect 0 '<code>risk-benefit-required</code><br>[^<]*</td><td>error</td><td><span class="status status-approved">passed</span>' sh -c "$VALIDATION_FLAT"
-expect 0 '<a class="ref" href="entities/REQ-0003\.html" title="[^"]*">REQ-0003</a></td><td><code>REQ/REQ-0003\.md:2</code>' sh -c "$VALIDATION_FLAT"
+expect 0 '<a class="ref" href="entities/REQ-0003\.html" title="[^"]*">REQ-0003</a></td><td><code>REQ/e767acdaef6d\.md:2</code>' sh -c "$VALIDATION_FLAT"
 expect 0 '^### Design controls: passed$'           "$PROV" validate --output pr-summary.md
 "$PROV" validate --output validation.html >"$WORK/r1.html"
 "$PROV" validate --output validation.html >"$WORK/r2.html"
 expect 0 ''                               diff "$WORK/r1.html" "$WORK/r2.html"
-sed -i '/^verifies:$/{n;s/REQ-0002/REQ-0099/}' VER/VER-0002.md
+sed -i '/^verifies:$/{n;s/REQ-0002/REQ-0099/}' VER/462bf77569d4.md
 expect 1 'validate: 2 errors, 4 warnings$' "$PROV" validate --output validation.html=_site/validation.html
 expect 0 '^2$'                            sh -c "grep -o '<a class=\"ref\" href=\"entities/VER-0002\.html\"' _site/validation.html | wc -l"
 expect 0 ''                               test -f _site/entities/VER-0002.html
-expect 1 '^\| error \| `VER/VER-0002\.md:29` \| `links/unresolved` \| verifies: no entity REQ-0099 \|$' "$PROV" validate --output pr-summary.md
+expect 1 '^\| error \| `VER/462bf77569d4\.md:29` \| `links/unresolved` \| verifies: no entity REQ-0099 \|$' "$PROV" validate --output pr-summary.md
 mkdir "$WORK/gate"
-expect 1 '^VER/VER-0002\.md:29: error \[links/unresolved\] verifies: no entity REQ-0099 \(VER-0002\)$' "$PROV" validate --output text --output sarif="$WORK/gate/v.sarif" --output junit="$WORK/gate/v.xml" --output pr-summary.md="$WORK/gate/summary.md" --output validation.html="$WORK/gate/validation.html"
+expect 1 '^VER/462bf77569d4\.md:29: error \[links/unresolved\] verifies: no entity REQ-0099 \(VER-0002\)$' "$PROV" validate --output text --output sarif="$WORK/gate/v.sarif" --output junit="$WORK/gate/v.xml" --output pr-summary.md="$WORK/gate/summary.md" --output validation.html="$WORK/gate/validation.html"
 expect 0 '"ruleId": "links/unresolved"'   cat "$WORK/gate/v.sarif"
 expect 0 'validates$'                     xmllint --noout --schema "$SCHEMAS_DIR/junit-10.xsd" "$WORK/gate/v.xml"
 expect 0 '^### Design controls: failed$'  cat "$WORK/gate/summary.md"
@@ -653,11 +653,11 @@ cd "$EXAMPLE_DIR"
 # E3.5: one renderer, two ways to report. A wikilink to no entity is a
 # validate error from the website check, naming its entity; an export
 # shows it unresolved and carries on.
-printf '\nSee also [[NOPE-0001]].\n' >>REQ/REQ-0002.md
-expect 1 '^REQ/REQ-0002\.md:[0-9]+: error \[links/unresolved\] \[\[NOPE-0001\]\]: no entity NOPE-0001 \(REQ-0002\)$' "$PROV" validate
+printf '\nSee also [[NOPE-0001]].\n' >>REQ/c28503eae445.md
+expect 1 '^REQ/c28503eae445\.md:[0-9]+: error \[links/unresolved\] \[\[NOPE-0001\]\]: no entity NOPE-0001 \(REQ-0002\)$' "$PROV" validate
 expect 0 '^exported website to _site$' "$PROV" export website
 expect 0 'NOPE-0001</span> <span class="unresolved">' cat _site/entities/REQ-0002.html
-git checkout -q -- REQ/REQ-0002.md
+git checkout -q -- REQ/c28503eae445.md
 
 # E4.2: every entity file of the example is in canonical form (formatted
 # in E4.4), each passing canon's checks, so fmt --all --check lists none.
@@ -667,21 +667,21 @@ expect 0 '^$' "$PROV" fmt --all --check
 # (id and type swapped, its title quoted) is listed by --check and restored
 # byte for byte; committed, it is left alone unless --all names it, and
 # validate warns of it without failing.
-cp REQ/REQ-0001.md "$WORK/REQ-0001.md"
-scramble() { sed -i -e '2{h;d}' -e '3G' -e 's/^title: \(.*\)$/title: "\1"/' REQ/REQ-0001.md; }
+cp REQ/b8ad0486cc07.md "$WORK/REQ-0001.md"
+scramble() { sed -i -e '2{h;d}' -e '3G' -e 's/^title: \(.*\)$/title: "\1"/' REQ/b8ad0486cc07.md; }
 scramble
-expect 1 '^REQ/REQ-0001\.md$' "$PROV" fmt --check
-expect 0 '^REQ/REQ-0001\.md$' "$PROV" fmt
-expect 0 '' cmp REQ/REQ-0001.md "$WORK/REQ-0001.md"
+expect 1 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt --check
+expect 0 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt
+expect 0 '' cmp REQ/b8ad0486cc07.md "$WORK/REQ-0001.md"
 expect 0 '^$' "$PROV" fmt --check
 PIN=$(git rev-parse HEAD)
 scramble && gitc commit -qam "Scramble REQ-0001"
 expect 0 '^$' "$PROV" fmt --check
-expect 1 '^REQ/REQ-0001\.md$' "$PROV" fmt --all --check
-expect 0 '^REQ/REQ-0001\.md:2: warning \[content/format\] not in canonical form; provenance fmt rewrites it \(REQ-0001\)$' "$PROV" validate
-expect 0 '^REQ/REQ-0001\.md$' "$PROV" fmt --all REQ/REQ-0001.md
-expect 0 '' cmp REQ/REQ-0001.md "$WORK/REQ-0001.md"
-git checkout -q -- REQ/REQ-0001.md
+expect 1 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt --all --check
+expect 0 '^REQ/b8ad0486cc07\.md:2: warning \[content/format\] not in canonical form; provenance fmt rewrites it \(REQ-0001\)$' "$PROV" validate
+expect 0 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt --all REQ/b8ad0486cc07.md
+expect 0 '' cmp REQ/b8ad0486cc07.md "$WORK/REQ-0001.md"
+git checkout -q -- REQ/b8ad0486cc07.md
 git checkout -q --detach "$PIN"
 
 # E5.3: init writes the medical-device starter into a new folder, which
@@ -733,12 +733,12 @@ git checkout -q -- data/complaints.csv
 expect 0 '^exported website to _site$' "$PROV" export website
 expect 0 'Row 11 of <code>data/complaints\.csv</code>\.</p>' cat _site/entities/CPL-2026-0141.html
 expect 1 '' test -e _site/entities/BUG-1042.html
-expect 1 '' test -e _site/entities/SEV-0003.html
+expect 1 '' test -e _site/entities/critical.html
 expect 1 '' test -e _site/entities/Complaint.html
 expect 1 '' test -e _site/entities/Standard.html
 expect 0 '<tr id="BUG-1042" class="open">' cat _site/entities/Anomaly.html
-expect 0 '<tr id="SEV-0003"><td class="id">SEV-0003</td><td>Critical</td><td>5</td>' cat _site/entities/SeverityLevel.html
-expect 0 'href="SeverityLevel\.html#SEV-0003"' cat _site/entities/RSK-0001.html
+expect 0 '<tr id="critical"><td class="id">critical</td><td>Critical</td><td>5</td>' cat _site/entities/SeverityLevel.html
+expect 0 'href="SeverityLevel\.html#critical"' cat _site/entities/RSK-0001.html
 expect 0 '<h2><a href="entities/SeverityLevel\.html">Severity Level</a></h2>' cat _site/index.html
 
 # E6.6: a new dump changing one row moves the last-changed commit of that
@@ -775,11 +775,11 @@ expect 0 '<body data-page="entity" data-type="Requirement" data-entity="REQ-0001
 expect 0 '<section class="embed" data-entity="REQ-0001" data-type="Requirement">' cat _site/entities/DOC-0001.html
 expect 0 '<section class="embed" data-entity="VER-0001" data-type="VerificationProtocol">' cat _site/entities/DOC-0004.html
 expect 0 '^\.embed\[data-type="Requirement"\] \.section-number \{ display: none; \}$' cat _site/style.css
-cp VER/VER-0001.md "$WORK/VER-0001.md"
-sed -i 's/^## Preparation {#preparation}$/## Preparation/' VER/VER-0001.md
-expect 1 'VER/VER-0001\.md:[0-9]+: error \[links/reference\] \[\[#preparation\]\]: VER-0001 has no field, tag or caption "preparation"' "$PROV" validate
-expect 1 'DOC/DOC-0005\.md:[0-9]+: error \[links/reference\] \[\[VER-0001#preparation:long\]\]' "$PROV" validate
-cp "$WORK/VER-0001.md" VER/VER-0001.md
+cp VER/a1205495db8d.md "$WORK/VER-0001.md"
+sed -i 's/^## Preparation {#preparation}$/## Preparation/' VER/a1205495db8d.md
+expect 1 'VER/a1205495db8d\.md:[0-9]+: error \[links/reference\] \[\[#preparation\]\]: VER-0001 has no field, tag or caption "preparation"' "$PROV" validate
+expect 1 'DOC/adf61922525e\.md:[0-9]+: error \[links/reference\] \[\[VER-0001#preparation:long\]\]' "$PROV" validate
+cp "$WORK/VER-0001.md" VER/a1205495db8d.md
 expect 0 '^0 errors, 3 warnings$' "$PROV" validate
 
 # E8.3: type inheritance (DES-0010). Evidence is abstract: VerificationEvidence
@@ -788,8 +788,8 @@ expect 0 '^0 errors, 3 warnings$' "$PROV" validate
 # extending Document, numbers in Document's DOC- series and is a Document
 # wherever one is named. An entity of the abstract type, and a subtype
 # declaring an inherited field again, are errors.
-sed -i 's/calibration_due_date: 2026-11-01/calibration_due_date: 2026-09-01/' VAL/VAL-0001.md
-expect 1 '^VAL/VAL-0001\.md:[0-9]+: error \[equipment-calibration-current\] equipment calibration was not current at the time of execution \(VAL-0001\)$' "$PROV" validate
+sed -i 's/calibration_due_date: 2026-11-01/calibration_due_date: 2026-09-01/' VAL/c7c1bd40bbd2.md
+expect 1 '^VAL/c7c1bd40bbd2\.md:[0-9]+: error \[equipment-calibration-current\] equipment calibration was not current at the time of execution \(VAL-0001\)$' "$PROV" validate
 git checkout -q -- VAL
 expect 0 '<tr><th>title</th>.*' sh -c "tr -d '\n' < _site/entities/VAL-0001.html | grep -o '<tr><th>title</th><td>[^<]*</td></tr><tr><th>execution_date</th>'"
 cat > "$WORK/documents.md" <<'DOC'
@@ -812,8 +812,8 @@ cp "$WORK/documents.md" DOC/DOC-0099.md
 "$PROV" export website >/dev/null
 expect 0 'href="DOC-0006\.html"' cat _site/entities/DOC-0099.html
 rm DOC/DOC-0099.md
-sed -i 's/^type: ValidationEvidence/type: Evidence/' VAL/VAL-0001.md
-expect 1 '^VAL/VAL-0001\.md:3: error \[schema/abstract-type\] type Evidence is abstract: it has no entities of its own; give the entity one of the types extending it \(ValidationEvidence, VerificationEvidence\) \(VAL-0001\)$' "$PROV" validate
+sed -i 's/^type: ValidationEvidence/type: Evidence/' VAL/c7c1bd40bbd2.md
+expect 1 '^VAL/c7c1bd40bbd2\.md:3: error \[schema/abstract-type\] type Evidence is abstract: it has no entities of its own; give the entity one of the types extending it \(ValidationEvidence, VerificationEvidence\) \(VAL-0001\)$' "$PROV" validate
 git checkout -q -- VAL
 cp schema/VerificationSummaryReport.yaml "$WORK/vsr.yaml"
 printf '  - name: status\n    type: string\n' >> schema/VerificationSummaryReport.yaml
@@ -864,16 +864,16 @@ expect 0 '<h5><span class="section-number">1\.1\.2\.1</span> Lead connector ' ca
 expect 0 "last changed in <code>$(git rev-parse --short=7 HEAD)</code>" cat _site/entities/DOC-0006.html
 git checkout -q --detach "$PIN"
 rm -f CMP/CMP-0006.md
-cp DOC/DOC-0006.md "$WORK/DOC-0006.md"
-sed -i 's/^  from: Component$/  from: Risk/' DOC/DOC-0006.md
-expect 1 '^DOC/DOC-0006\.md:7: error \[schema/query\] scope: from: Risk is not a type scope may select \(of: \[Component\] in schema/VerificationSummaryReport\.yaml\) \(DOC-0006\)$' "$PROV" validate
-cp "$WORK/DOC-0006.md" DOC/DOC-0006.md
-sed -i 's/^    field: parent$/    field: reported_in/' DOC/DOC-0006.md
-expect 1 '^DOC/DOC-0006\.md:[0-9]+: error \[schema/query\] scope: the query depends on its own results' "$PROV" validate
+cp DOC/809644fa94ac.md "$WORK/DOC-0006.md"
+sed -i 's/^  from: Component$/  from: Risk/' DOC/809644fa94ac.md
+expect 1 '^DOC/809644fa94ac\.md:7: error \[schema/query\] scope: from: Risk is not a type scope may select \(of: \[Component\] in schema/VerificationSummaryReport\.yaml\) \(DOC-0006\)$' "$PROV" validate
+cp "$WORK/DOC-0006.md" DOC/809644fa94ac.md
+sed -i 's/^    field: parent$/    field: reported_in/' DOC/809644fa94ac.md
+expect 1 '^DOC/809644fa94ac\.md:[0-9]+: error \[schema/query\] scope: the query depends on its own results' "$PROV" validate
 git checkout -q -- DOC
-sed -i '/^build: BLD-0002$/d' DOC/DOC-0007.md
-sed -i 's/^    field: parent$/    field: id/; s/^    operator: missing$/    operator: equals\n    value: CMP-0004/' DOC/DOC-0006.md
-expect 0 '^REQ/REQ-0003\.md:9: warning \[requirement-reported\] requirement is in no verification summary report \(REQ-0003\)$' "$PROV" validate
+sed -i '/^build: BLD-0002$/d' DOC/8b5e57957cea.md
+sed -i 's/^    field: parent$/    field: id/; s/^    operator: missing$/    operator: equals\n    value: CMP-0004/' DOC/809644fa94ac.md
+expect 0 '^REQ/e767acdaef6d\.md:9: warning \[requirement-reported\] requirement is in no verification summary report \(REQ-0003\)$' "$PROV" validate
 git checkout -q -- DOC
 expect 0 '^0 errors, 3 warnings$' "$PROV" validate
 
@@ -904,8 +904,8 @@ expect 0 '^3 entities: 3 changed; 16 other files changed$' "$PROV" diff 72bd09e 
 expect 2 '^diff: unknown commit "nosuchref"$' "$PROV" diff nosuchref
 expect 2 '^diff: unknown commit "nosuchref"$' "$PROV" diff --exit-code nosuchref
 expect 0 '^diff HEAD \(.{7}\) → working tree$' "$PROV" diff
-cp REQ/REQ-0002.md "$WORK/REQ-0002.md"
-python3 - REQ/REQ-0002.md <<'PY'
+cp REQ/c28503eae445.md "$WORK/REQ-0002.md"
+python3 - REQ/c28503eae445.md <<'PY'
 import sys
 p = sys.argv[1]
 lines = open(p).read().split("\n")
@@ -915,8 +915,8 @@ text = "\n".join(lines).replace("title: Single-fault amplitude ceiling", 'title:
 open(p, "w").write(text.replace("under\nany single-fault", "under any\nsingle-fault"))  # rewrapped
 PY
 expect 0 '^no changes$'                   "$PROV" diff
-expect 0 '^ M REQ/REQ-0002\.md$'         git status --short
-sed -i 's/exceeding 8 mA/exceeding 6 mA/; s/^status: approved/status: in_review/' REQ/REQ-0002.md
+expect 0 '^ M REQ/c28503eae445\.md$'         git status --short
+sed -i 's/exceeding 8 mA/exceeding 6 mA/; s/^status: approved/status: in_review/' REQ/c28503eae445.md
 expect 0 '^    ~ The system shall not deliver a stimulation amplitude exceeding \[-8-\] \{\+6\+\} mA under' "$PROV" diff
 expect 0 '^  status: approved → in_review$' "$PROV" diff
 expect 0 '^1 entity: 1 changed$'          "$PROV" diff
@@ -955,7 +955,7 @@ expect 0 '<tr><th>To</th><td>the working tree<br>content hash <code>sha256:[0-9a
 expect 0 '^0$' sh -c "grep -Eo '(src|href)=\"[^\"]*' '$WORK/diff.html' | grep -Evc '\"(#|data:|https?:)' || true"
 "$PROV" diff --output html="$WORK/diff2.html"
 expect 0 ''                               cmp "$WORK/diff.html" "$WORK/diff2.html"
-cp "$WORK/REQ-0002.md" REQ/REQ-0002.md
+cp "$WORK/REQ-0002.md" REQ/c28503eae445.md
 expect 0 '^no changes$'                   "$PROV" diff
 
 # E10.4: rules read what changed when, from git (DES-0058). EVD-0002 ran
@@ -966,25 +966,25 @@ expect 0 '^no changes$'                   "$PROV" diff
 # it is after VER-0002's approval and EVD-0002's justification. An
 # execution date after the commit that recorded it is reported. Commits
 # go to a clone.
-expect 0 '^VER/EVD-0002\.md:11: warning \[evidence-current\] the protocol it executed has changed since it was run or justified \(EVD-0002\)$' "$PROV" validate
-expect 0 '^VER/EVD-0002\.md:11: warning \[evidence-after-approval\] run or justified before the protocol.s latest approval \(EVD-0002\)$' "$PROV" validate
+expect 0 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-current\] the protocol it executed has changed since it was run or justified \(EVD-0002\)$' "$PROV" validate
+expect 0 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-after-approval\] run or justified before the protocol.s latest approval \(EVD-0002\)$' "$PROV" validate
 git clone -q "file://$EXAMPLE_DIR" "$WORK/history" 2>/dev/null
 cd "$WORK/history"
 git config user.name Acceptance
 git config user.email acceptance@example.com
 at() { GIT_AUTHOR_DATE="$1T12:00:00Z" GIT_COMMITTER_DATE="$1T12:00:00Z" git commit -qam "$2"; }
-sed -i 's/^result: pass$/result: pass\njustifications:\n  - date: 2026-11-21\n    reason: The steps restate the procedure that was run./' VER/EVD-0002.md
+sed -i 's/^result: pass$/result: pass\njustifications:\n  - date: 2026-11-21\n    reason: The steps restate the procedure that was run./' VER/eb9a78fcdddc.md
 expect 0 '^0 errors, 1 warning$'          "$PROV" validate
 at 2026-11-21 "Justify EVD-0002"
-sed -i 's/Delivered amplitude does not exceed 8 mA at any time/Delivered amplitude never exceeds 8 mA at any time/' VER/VER-0002.md
+sed -i 's/Delivered amplitude does not exceed 8 mA at any time/Delivered amplitude never exceeds 8 mA at any time/' VER/462bf77569d4.md
 expect 0 '^0 errors, 1 warning$'          "$PROV" validate
 at 2026-11-22 "Tighten VER-0002's acceptance criteria"
-expect 1 '^VER/VER-0002\.md:2: error \[approval-current\] the procedure or steps changed after the latest approval \(VER-0002\)$' "$PROV" validate
-expect 1 '^VER/EVD-0002\.md:14: warning \[evidence-current\] ' "$PROV" validate
+expect 1 '^VER/462bf77569d4\.md:2: error \[approval-current\] the procedure or steps changed after the latest approval \(VER-0002\)$' "$PROV" validate
+expect 1 '^VER/eb9a78fcdddc\.md:14: warning \[evidence-current\] ' "$PROV" validate
 git reset -q --hard HEAD~1
-sed -i 's/^execution_date: 2026-08-04$/execution_date: 2027-01-04/' VER/EVD-0001.md
+sed -i 's/^execution_date: 2026-08-04$/execution_date: 2027-01-04/' VER/8ea3a2d9d737.md
 at 2026-11-22 "Record EVD-0001 as run in January"
-expect 1 '^VER/EVD-0001\.md:2: error \[execution-not-in-future\] execution date is after the commit that recorded it \(EVD-0001\)$' "$PROV" validate
+expect 1 '^VER/8ea3a2d9d737\.md:2: error \[execution-not-in-future\] execution date is after the commit that recorded it \(EVD-0001\)$' "$PROV" validate
 cd "$EXAMPLE_DIR"
 
 # E10.6: history rules need the history. Outside a git repository, as in
@@ -1017,9 +1017,9 @@ cd "$EXAMPLE_DIR"
 git clone -q "file://$EXAMPLE_DIR" "$WORK/ignore" 2>/dev/null
 cd "$WORK/ignore"
 mkdir -p drafts/old
-cp REQ/REQ-0001.md drafts/
+cp REQ/b8ad0486cc07.md drafts/
 printf -- '---\nid: [\n---\n' >drafts/old/broken.md
-expect 1 '^drafts/REQ-0001\.md:[0-9]+: error \[content/duplicate-id\] '  "$PROV" validate
+expect 1 '^drafts/b8ad0486cc07\.md:[0-9]+: error \[content/duplicate-id\] '  "$PROV" validate
 expect 1 'drafts/old/broken\.md'                                          "$PROV" fmt --all --check
 printf 'ignore:\n  - drafts/\n' >>.component
 expect 0 '^0 errors, 3 warnings$'   "$PROV" validate
@@ -1028,6 +1028,72 @@ expect 0 '^exported website to _site$' "$PROV" export website
 expect 1 ''                         test -e _site/entities/broken.html
 printf '  - ../outside\n' >>.component
 expect 2 '^validate: \.component:[0-9]+: ignore: "\.\./outside" is not inside the repository' "$PROV" validate
+cd "$EXAMPLE_DIR"
+
+# E11: entity identity (DES-0059) and rename (DES-0008). new writes the
+# next requirement named by twelve hex digits; fmt names a file written
+# by hand by its contents, and a committed file named by its ID by that
+# name's identity, which doesn't change; renaming a file by hand is a
+# warning.
+git clone -q "file://$EXAMPLE_DIR" "$WORK/identity" 2>/dev/null
+cd "$WORK/identity"
+git config user.name Ann && git config user.email ann@example.com
+NEW=$("$PROV" new Requirement --title "Lead impedance is measured")
+expect 0 '^REQ/[0-9a-f]{12}\.md$' echo "$NEW"
+expect 0 '^id: REQ-0004$'         cat "$NEW"
+expect 0 ''                       "$PROV" fmt --check
+rm "$NEW"
+printf -- '---\nid: REQ-0098\ntype: Requirement\ntitle: Written by hand\n---\n' >REQ/REQ-0098.md
+expect 0 '^REQ/REQ-0098\.md → REQ/[0-9a-f]{12}\.md$' "$PROV" fmt
+expect 0 ''                       "$PROV" fmt --check
+git clean -qfd REQ
+printf -- '---\nid: REQ-0099\ntype: Requirement\ntitle: Committed by hand\n---\n' >REQ/REQ-0099.md
+gitc add REQ && gitc commit -qm "Add REQ-0099"
+ID99=$(printf 'provenance-identity-v1\0REQ-0099' | sha256sum | cut -c1-12)
+expect 0 "^REQ/REQ-0099\.md → REQ/$ID99\.md\$" "$PROV" fmt --all
+gitc reset -q --hard HEAD~1 && git clean -qfd REQ
+git mv REQ/b8ad0486cc07.md REQ/pump.md
+expect 0 '^REQ/pump\.md:2: warning \[content/identity-changed\] ' "$PROV" validate
+gitc reset -q --hard
+
+# rename rewrites the references in place and stops at what needs a
+# decision; diff shows one entity renamed, and EVD-0002 is stale for the
+# same reason as before: the rename changed nothing it ran against.
+expect 1 '^  templates/Requirement\.tmpl:2: '   "$PROV" rename REQ-0003 --next
+expect 1 '^  data/anomalies\.csv:2: '           "$PROV" rename REQ-0003 --next --skip-text
+expect 0 '' test -z "$(git status --short)"
+expect 0 '^VER-0002 → VER-0003: 6 places in 5 files$' "$PROV" rename VER-0002 --next --skip-text
+expect 0 '^VER-0003  VerificationProtocol  renamed from VER-0002$' "$PROV" diff
+expect 0 '^0 errors, 3 warnings$'       "$PROV" validate
+gitc commit -qam "Rename VER-0002"
+expect 0 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-current\] ' "$PROV" validate
+expect 0 '^0 errors, 3 warnings$'       "$PROV" validate
+gitc reset -q --hard HEAD~1
+
+# Two branches each add REQ-0004 and a link to it. Before the merge the
+# branch renames its own, to a number free on both; after it, the merge's
+# duplicate-id names the branch's by its identity, and renaming it renames
+# only the references the branch wrote.
+BASE=$(git rev-parse HEAD)
+gitc checkout -q -b ours
+OURS=$("$PROV" new Requirement --title "Lead impedance is measured")
+printf '\nSee [[REQ-0004]].\n' >>DES/8a630df71096.md
+gitc add -A && gitc commit -qm "Ann: REQ-0004"
+gitc checkout -q -b theirs "$BASE"
+git config user.name Bea && git config user.email bea@example.com
+THEIRS=$("$PROV" new Requirement --title "Lead impedance is measured")
+expect 1 '' test "$OURS" = "$THEIRS"
+printf '\nSee [[REQ-0004]].\n' >>USR/a5712fef9504.md
+gitc add -A && gitc commit -qm "Bea: REQ-0004"
+expect 1 '^REQ-0004 → REQ-0005 would change:$' "$PROV" rename REQ-0004 --next --against ours --skip-text --check
+gitc checkout -q ours && gitc merge -q --no-edit theirs
+TID=$(basename "$THEIRS" .md)
+expect 1 "error \\[content/duplicate-id\\] duplicate entity ID REQ-0004, merged from both sides: .* rename the branch's: provenance rename $TID --next" "$PROV" validate
+expect 2 '^rename: REQ-0004 is the ID of 2 entities: ' "$PROV" rename REQ-0004 --next
+expect 0 '^REQ-0004 → REQ-0005: 2 places in 2 files$' "$PROV" rename "$TID" --next
+expect 0 '^See \[\[REQ-0004\]\]\.$' cat DES/8a630df71096.md
+expect 0 '^See \[\[REQ-0005\]\]\.$' cat USR/a5712fef9504.md
+expect 1 '' sh -c "'$PROV' validate | grep content/duplicate-id"
 cd "$EXAMPLE_DIR"
 
 if [ "$failures" -ne 0 ]; then

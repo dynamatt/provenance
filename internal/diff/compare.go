@@ -22,7 +22,7 @@ const (
 )
 
 var (
-	compareValues = compare.Values
+	compareValues = compare.Resolved
 	script        = compare.Script
 	pairs         = compare.Pairs
 	similar       = compare.Similar

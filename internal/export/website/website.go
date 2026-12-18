@@ -226,7 +226,7 @@ func (s *site) pageInputs(e *model.Entity) (history.Inputs, error) {
 	}
 	ids := map[string]bool{}
 	for _, id := range append(slices.Clone(deps.IDs), deps.Read...) {
-		ids[id] = true
+		ids[s.byID[id].Identity()] = true
 		s.schemaFiles(s.byID[id].Schema, paths)
 	}
 	for _, id := range deps.Full {
@@ -244,7 +244,7 @@ func (s *site) pageInputs(e *model.Entity) (history.Inputs, error) {
 	if s.listsCitations(e) || s.templates.cite != nil {
 		for _, id := range deps.Cited {
 			if ent := s.byID[id]; ent != nil {
-				ids[id] = true
+				ids[ent.Identity()] = true
 				s.schemaFiles(ent.Schema, paths)
 			}
 		}
@@ -277,9 +277,10 @@ func (s *site) indexInputs(entities []*model.Entity) history.Inputs {
 	}
 	var ids []string
 	for _, e := range entities {
-		ids = append(ids, e.ID)
+		ids = append(ids, e.Identity())
 		s.schemaFiles(e.Schema, paths)
 	}
+	slices.Sort(ids)
 	return history.Inputs{Entities: ids, Paths: slices.Sorted(maps.Keys(paths))}
 }
 

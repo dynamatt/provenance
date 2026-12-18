@@ -2,6 +2,7 @@ package load
 
 import (
 	"errors"
+	"io/fs"
 
 	"github.com/dynamatt/provenance/internal/export"
 	"github.com/dynamatt/provenance/internal/history"
@@ -145,4 +146,30 @@ func (r *Result) Git() (*export.Git, error) {
 		return nil, err
 	}
 	return &export.Git{SHA: h.SHA, ContentHash: hash, Log: log, Dirty: h.Dirty}, nil
+}
+
+// Committed reports which paths HEAD holds, for fmt to tell a new file
+// from a committed one (DES-0038); every path is new outside a git
+// repository and in one with no commits yet.
+func (r *Result) Committed() (func(path string) bool, error) {
+	h, err := r.History()
+	if err != nil || h == nil {
+		return func(string) bool { return false }, err
+	}
+	repo, err := history.Open(r.Repo.Root)
+	if err != nil {
+		return nil, err
+	}
+	defer repo.Close()
+	head, err := repo.Tree(h.SHA)
+	if errors.Is(err, history.ErrNotInCommit) {
+		return func(string) bool { return false }, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return func(p string) bool {
+		_, err := fs.Stat(head, p)
+		return err == nil
+	}, nil
 }

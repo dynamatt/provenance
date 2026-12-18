@@ -88,7 +88,7 @@ func TestSourceEntities(t *testing.T) {
 		t.Errorf("content files %v", files)
 	}
 	es, err := c.Entities("data/parts.rows", func() ([]byte, error) { return []byte(rows), nil })
-	if err != nil || len(es) != 2 || es[1] != (history.FileEntity{ID: "PRT-0003", Type: "Part", Text: "PRT-0003 | Part | Nut   | 4"}) {
+	if err != nil || len(es) != 2 || es[1] != (history.FileEntity{ID: "PRT-0003", Type: "Part", Identity: "PRT-0003", Text: "PRT-0003 | Part | Nut   | 4"}) {
 		t.Errorf("entities %+v, %v", es, err)
 	}
 }

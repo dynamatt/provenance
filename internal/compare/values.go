@@ -5,6 +5,7 @@
 package compare
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,22 +45,86 @@ type Row struct {
 // when it is no field, as `diff` does (DES-0055): typed, so formatting
 // alone is no change. Calculated fields and query results are compared
 // too, marked Derived.
-func Values(a, b *model.Entity) []*Field {
+func Values(a, b *model.Entity) []*Field { return Resolved(a, b, nil, nil) }
+
+// Resolve gives the identity (DES-0059) of the entity a side's link names
+// by id; nil, or id itself, compares the link as written.
+type Resolve func(id string) string
+
+// Resolved is Values with each link, in a link field and in a text's
+// wikilinks and embeds, compared as its target's identity, ra resolving
+// a's and rb b's: renaming a link's target is no change to the entity
+// linking to it (DES-0059). The changes are still shown by ID.
+func Resolved(a, b *model.Entity, ra, rb Resolve) []*Field {
+	c := comparer{ra: ra, rb: rb}
 	var out []*Field
 	seen := map[string]bool{}
 	for _, f := range b.Schema.Fields {
 		seen[f.Name] = true
-		out = appendField(out, f.Name, Label(f), a.Field(f.Name), b.Field(f.Name))
+		out = c.appendField(out, f.Name, Label(f), a.Field(f.Name), b.Field(f.Name))
 	}
 	for _, f := range a.Schema.Fields {
 		if !seen[f.Name] {
-			out = appendField(out, f.Name, Label(f), a.Field(f.Name), nil)
+			out = c.appendField(out, f.Name, Label(f), a.Field(f.Name), nil)
 		}
 	}
-	if t := CompareText(a.Body, b.Body); t != nil {
+	if t := c.text(a.Body, b.Body); t != nil {
 		out = append(out, &Field{Name: "body", Label: "Body", Text: t})
 	}
 	return out
+}
+
+// comparer compares two sides, each resolving its links its own way.
+type comparer struct{ ra, rb Resolve }
+
+func resolve(r Resolve, ids []string) []string {
+	if r == nil {
+		return ids
+	}
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = r(id)
+	}
+	return out
+}
+
+// wikilink is a wikilink's or embed's target ID, as markdown reads it:
+// [[ID]], [[ID#field]], [[ID|label]], ![[ID]].
+var wikilink = regexp.MustCompile(`(\[\[)([^\[\]#|\n\\]+)`)
+
+// resolveText is text with each wikilink's target replaced by its
+// identity.
+func resolveText(r Resolve, text string) string {
+	if r == nil {
+		return text
+	}
+	return wikilink.ReplaceAllStringFunc(text, func(m string) string {
+		id := strings.TrimSpace(m[2:])
+		return "[[" + r(id)
+	})
+}
+
+// text compares two texts by block, as CompareText; nil when they differ
+// only in the IDs their links name for the same entities.
+func (c comparer) text(a, b string) *Text {
+	t := CompareText(a, b)
+	if t == nil || (c.ra == nil && c.rb == nil) {
+		return t
+	}
+	if CompareText(resolveText(c.ra, a), resolveText(c.rb, b)) == nil {
+		return nil
+	}
+	return t
+}
+
+// links compares two link lists by their targets' identities, showing
+// them by ID.
+func (c comparer) links(name, label string, a, b []string) *Field {
+	ka, kb := resolve(c.ra, a), resolve(c.rb, b)
+	if slices.Equal(ka, kb) {
+		return nil
+	}
+	return compareList(name, label, a, b)
 }
 
 // Label is how a field is named to a reader: its friendly name, or else
@@ -71,7 +136,7 @@ func Label(f *schema.Field) string {
 	return f.Name
 }
 
-func appendField(out []*Field, name, label string, a, b *model.Value) []*Field {
+func (c comparer) appendField(out []*Field, name, label string, a, b *model.Value) []*Field {
 	kind := func(v *model.Value) schema.Kind {
 		if v == nil {
 			return ""
@@ -84,13 +149,13 @@ func appendField(out []*Field, name, label string, a, b *model.Value) []*Field {
 		if f := compareValue(name, label, queryText(a), queryText(b)); f != nil {
 			out = append(out, f)
 		}
-		if f := compareList(name, label, results(a), results(b)); f != nil {
+		if f := c.links(name, label, results(a), results(b)); f != nil {
 			f.Derived = true
 			out = append(out, f)
 		}
 		return out
 	}
-	f := compare(name, label, a, b)
+	f := c.compare(name, label, a, b)
 	if f == nil {
 		return out
 	}
@@ -99,7 +164,7 @@ func appendField(out []*Field, name, label string, a, b *model.Value) []*Field {
 }
 
 // compare compares two values of a field; nil when they read the same.
-func compare(name, label string, a, b *model.Value) *Field {
+func (c comparer) compare(name, label string, a, b *model.Value) *Field {
 	set := func(v *model.Value) bool { return v != nil && !v.Blank() }
 	sa, sb := set(a), set(b)
 	if !sa && !sb {
@@ -107,12 +172,18 @@ func compare(name, label string, a, b *model.Value) *Field {
 	}
 	switch {
 	case sa && sb && !a.Invalid && !b.Invalid && a.Field.Kind == schema.Text && b.Field.Kind == schema.Text:
-		if t := CompareText(a.Str, b.Str); t != nil {
+		if t := c.text(a.Str, b.Str); t != nil {
 			return &Field{Name: name, Label: label, Text: t}
 		}
 		return nil
 	case isRows(a) || isRows(b):
-		return compareRows(name, label, a, b)
+		return c.compareRows(name, label, a, b)
+	case isLinks(a) || isLinks(b):
+		if slices.Equal(resolve(c.ra, linkIDs(a)), resolve(c.rb, linkIDs(b))) {
+			return nil
+		}
+	}
+	switch {
 	case isMany(a) || isMany(b):
 		return compareList(name, label, items(a), items(b))
 	}
@@ -149,7 +220,7 @@ func compareList(name, label string, a, b []string) *Field {
 }
 
 // compareRows compares a list of records row by row, by position.
-func compareRows(name, fieldLabel string, a, b *model.Value) *Field {
+func (c comparer) compareRows(name, fieldLabel string, a, b *model.Value) *Field {
 	rows := func(v *model.Value) []model.Row {
 		if v == nil || v.Blank() || v.Invalid {
 			return nil
@@ -167,18 +238,18 @@ func compareRows(name, fieldLabel string, a, b *model.Value) *Field {
 			r.Op = Removed
 		default:
 			cells := map[string]*model.Value{}
-			for _, c := range ra[i] {
-				cells[c.Field.Name] = c
+			for _, v := range ra[i] {
+				cells[v.Field.Name] = v
 			}
-			for _, c := range rb[i] {
-				if g := compare(c.Field.Name, Label(c.Field), cells[c.Field.Name], c); g != nil {
+			for _, v := range rb[i] {
+				if g := c.compare(v.Field.Name, Label(v.Field), cells[v.Field.Name], v); g != nil {
 					r.Fields = append(r.Fields, g)
 				}
-				delete(cells, c.Field.Name)
+				delete(cells, v.Field.Name)
 			}
-			for _, c := range ra[i] {
-				if cells[c.Field.Name] != nil {
-					if g := compare(c.Field.Name, Label(c.Field), c, nil); g != nil {
+			for _, v := range ra[i] {
+				if cells[v.Field.Name] != nil {
+					if g := c.compare(v.Field.Name, Label(v.Field), v, nil); g != nil {
 						r.Fields = append(r.Fields, g)
 					}
 				}
@@ -200,6 +271,18 @@ func compareRows(name, fieldLabel string, a, b *model.Value) *Field {
 
 func isRows(v *model.Value) bool {
 	return v != nil && v.Field.Kind == schema.List && v.Field.Elem == nil && !v.Invalid
+}
+
+// isLinks reports a valid link value, one or many.
+func isLinks(v *model.Value) bool {
+	return v != nil && !v.Invalid && v.Field.Kind == schema.Link
+}
+
+func linkIDs(v *model.Value) []string {
+	if v == nil || v.Blank() {
+		return nil
+	}
+	return v.IDs
 }
 
 func isMany(v *model.Value) bool {

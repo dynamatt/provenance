@@ -25,6 +25,7 @@ import (
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -65,6 +66,10 @@ func InRepository(dir string) bool {
 // without commits is ErrNoCommits: there is no HEAD to describe. Close it
 // when done.
 func Open(root string) (*Repo, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
 	work, gitDir, err := findGit(root)
 	if err != nil {
 		return nil, err
@@ -304,8 +309,8 @@ func (h *Repo) blob(hash plumbing.Hash) ([]byte, error) {
 type Dirty struct {
 	// Paths are the content paths that differ, sorted.
 	Paths []string
-	// Entities are the IDs of the entities that differ, as committed or as
-	// now, sorted; Types are their types.
+	// Entities are the identities of the entities that differ, as
+	// committed or as now, sorted (DES-0059); Types are their types.
 	Entities []string
 	Types    []string
 }
@@ -337,30 +342,57 @@ type Content interface {
 // FileEntity is one entity a file holds.
 type FileEntity struct {
 	ID, Type string
+	// Identity is the entity's identity (DES-0059), which history
+	// follows, whatever its ID.
+	Identity string
 	// Text is what the file writes for the entity: an entity whose Text
-	// differs between two versions of its file has changed.
+	// differs between two versions has changed.
 	Text string
 }
 
-// changed adds to ids and types the entities that differ between two
-// versions of a file, before and after (nil for a side the file is not
-// on): those only one holds, and those whose text differs.
-func changed(before, after []FileEntity, ids, types map[string]bool) {
-	text := map[string]string{}
+// key is the entity's identity, or, for a Content that gives none, its ID.
+func (e FileEntity) key() string {
+	if e.Identity != "" {
+		return e.Identity
+	}
+	return e.ID
+}
+
+// entityDiff gathers the entities on each side of a change, across every
+// file it touched, so an entity moved from one file to another with its
+// text unchanged is no change.
+type entityDiff struct{ before, after map[string]FileEntity }
+
+func newEntityDiff() *entityDiff {
+	return &entityDiff{before: map[string]FileEntity{}, after: map[string]FileEntity{}}
+}
+
+// add adds the entities a version of a file held before the change, and
+// those a version held after it (nil for a side the file is not on).
+func (d *entityDiff) add(before, after []FileEntity) {
 	for _, e := range before {
-		text[e.ID] = e.Text
+		d.before[e.key()] = e
 	}
 	for _, e := range after {
-		if t, ok := text[e.ID]; !ok || t != e.Text {
-			ids[e.ID], types[e.Type] = true, true
-		}
-		delete(text, e.ID)
+		d.after[e.key()] = e
 	}
-	for _, e := range before {
-		if _, ok := text[e.ID]; ok {
-			ids[e.ID], types[e.Type] = true, true
+}
+
+// changed are the identities of the entities that differ, sorted: those
+// only one side holds, and those whose text differs; and their types.
+func (d *entityDiff) changed() (identities, types []string) {
+	ids, ts := map[string]bool{}, map[string]bool{}
+	for id, a := range d.after {
+		if b, ok := d.before[id]; !ok || b.Text != a.Text {
+			ids[id], ts[a.Type] = true, true
 		}
 	}
+	for id, b := range d.before {
+		if _, ok := d.after[id]; !ok {
+			ids[id], ts[b.Type] = true, true
+		}
+	}
+	return slices.Sorted(maps.Keys(ids)), slices.Sorted(maps.Keys(ts))
 }
 
 // WorkingContentHash is HEAD's content hash, suffixed -dirty when the
@@ -434,7 +466,7 @@ func (h *Repo) Status(c Content) (*Dirty, error) {
 	for _, f := range files {
 		byPath[f.path] = f
 	}
-	ids, types := map[string]bool{}, map[string]bool{}
+	diff := newEntityDiff()
 	for _, p := range d.Paths {
 		// As now; a file that can't be read now has been deleted.
 		now, err := c.Entities(p, func() ([]byte, error) { return os.ReadFile(filepath.Join(h.root, filepath.FromSlash(p))) })
@@ -447,10 +479,9 @@ func (h *Repo) Status(c Content) (*Dirty, error) {
 				return nil, err
 			}
 		}
-		changed(committed, now, ids, types)
+		diff.add(committed, now)
 	}
-	d.Entities = slices.Sorted(maps.Keys(ids))
-	d.Types = slices.Sorted(maps.Keys(types))
+	d.Entities, d.Types = diff.changed()
 	return d, nil
 }
 
@@ -503,9 +534,9 @@ type Commit struct {
 	Subject string
 	Tags    []string // tags pointing at the commit, sorted
 	// Paths are the content paths the commit changed against its first
-	// parent (every path, for the root commit); Entities the IDs of the
-	// entities it changed, added or removed, sorted, and Types their
-	// types.
+	// parent (every path, for the root commit); Entities the identities
+	// of the entities it changed, added or removed, sorted (DES-0059), and
+	// Types their types.
 	Paths    []string
 	Entities []string
 	Types    []string
@@ -592,7 +623,7 @@ func (h *Repo) changes(content Content, c, parent *object.Commit) (*Commit, erro
 		return nil, err
 	}
 	cm := &Commit{}
-	ids, types := map[string]bool{}, map[string]bool{}
+	diff := newEntityDiff()
 	for _, ch := range changes {
 		// Each side is compared with the same path on the other: a file
 		// moved is removed from one path and added at another.
@@ -616,17 +647,11 @@ func (h *Repo) changes(content Content, c, parent *object.Commit) (*Commit, erro
 		if err != nil {
 			return nil, err
 		}
-		if ch.From.Name != ch.To.Name {
-			changed(before, nil, ids, types)
-			changed(nil, after, ids, types)
-			continue
-		}
-		changed(before, after, ids, types)
+		diff.add(before, after)
 	}
 	slices.Sort(cm.Paths)
 	cm.Paths = slices.Compact(cm.Paths)
-	cm.Entities = slices.Sorted(maps.Keys(ids))
-	cm.Types = slices.Sorted(maps.Keys(types))
+	cm.Entities, cm.Types = diff.changed()
 	return cm, nil
 }
 
@@ -655,7 +680,7 @@ func (h *Repo) tagsByCommit() (map[plumbing.Hash][]string, error) {
 }
 
 // Inputs are what a rendered page depends on (DES-0023): the entities it
-// shows, the files it reads that are not entities, such as the schema and
+// shows, by identity (DES-0059), the files it reads that are not entities, such as the schema and
 // templates, and entity types whose every entity can change a query
 // result.
 type Inputs struct {
@@ -718,4 +743,14 @@ func Short(sha string) string {
 		return base + "-" + suffix
 	}
 	return base
+}
+
+// Author is who is working on this checkout, as git's configuration
+// names them ("name <email>"); "" when it names no one.
+func (h *Repo) Author() string {
+	cfg, err := h.r.ConfigScoped(config.SystemScope)
+	if err != nil || (cfg.User.Name == "" && cfg.User.Email == "") {
+		return ""
+	}
+	return cfg.User.Name + " <" + cfg.User.Email + ">"
 }

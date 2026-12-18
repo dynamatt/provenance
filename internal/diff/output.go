@@ -78,7 +78,7 @@ func Summary(d *Diff) string {
 	var parts []string
 	for _, c := range []struct{ op, label string }{
 		{string(Changed), "changed"}, {"derived", "changed by derivation"}, {string(Added), "added"},
-		{string(Removed), "removed"}, {string(Retyped), "retyped"},
+		{string(Removed), "removed"}, {string(Renamed), "renamed"}, {string(Retyped), "retyped"},
 	} {
 		if n := d.Count(c.op); n > 0 {
 			parts = append(parts, fmt.Sprintf("%d %s", n, c.label))

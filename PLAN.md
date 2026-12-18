@@ -96,12 +96,12 @@
 - [x] E10.5 The scenarios
 - [x] E10.6 History it can't read
 - [x] E10.7 Epic close-out
-- [ ] E11.1 Design
-- [ ] E11.2 Identity
-- [ ] E11.3 New entities and ID schemes
-- [ ] E11.4 The reference index
-- [ ] E11.5 `rename`
-- [ ] E11.6 Epic close-out
+- [x] E11.1 Design
+- [x] E11.2 Identity
+- [x] E11.3 New entities and ID schemes
+- [x] E11.4 The reference index
+- [x] E11.5 `rename`
+- [x] E11.6 Epic close-out
 
 ## Shape of the plan
 
@@ -2480,7 +2480,14 @@ The pin moves to the epic branch.
 
 ## Epic 11 — Identity and `rename`
 
-> **Status: proposed 2026-11-30, revised with Matt 2026-12-18.** An
+> **Status: closed 2026-12-18**, in one pull request per repository;
+> released as the next tag once merged. Built as designed, with what
+> building it settled written back to the DDF: `new` hashes HEAD and the
+> git user after the contents, so two branches' skeletons don't collide;
+> `--scope` takes an entity's ID; a reference already at the merge base
+> when the ID named no entity is neither's and stays.
+>
+> **Proposed 2026-11-30, revised with Matt 2026-12-18.** An
 > entity's identity is its file name, not its ID, and IDs stay how
 > entities refer to each other. That replaced a `uid:` field in every
 > file (2026-11-30) and rename events in a signed ledger (2026-12-02):
@@ -2559,7 +2566,7 @@ order after Epic 2, with the reason it comes where it does:
 8. **`diff`** — Epic 9, detailed above (closed 2026-11-19).
 9. **History in rules** — Epic 10, detailed above (closed 2026-11-30). Before `sign` and
    `release tag`, whose rules (REQ-0115, REQ-0051) are built on it.
-10. **`rename`** — Epic 11, with identity, detailed above (revised 2026-12-18). ID rewrite across links, wikilinks, tagged references,
+10. **`rename`** — Epic 11, with identity, detailed above (closed 2026-12-18). ID rewrite across links, wikilinks, tagged references,
    query filters and query fields.
 11. **`verify artifact`** — against the E1.14 manifest; includes deciding how
    the manifest itself is signed.

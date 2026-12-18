@@ -58,6 +58,10 @@ type Version struct {
 // EntityChange is an entity whose values differ between two versions.
 type EntityChange struct {
 	ID, Type string
+	// Identity is the entity's identity (DES-0059), which its changes
+	// follow whatever its ID; "" for a Values that gives none, which
+	// leaves them following its ID.
+	Identity string
 	// Kind is Added, ChangedKind or Removed.
 	Kind string
 	// Fields are as Change's; none for a removed entity.
@@ -67,7 +71,7 @@ type EntityChange struct {
 // Values compares the entities two versions of some files hold by their
 // values, as diff compares them (DES-0055): those only one version holds,
 // and those whose own values differ, with the fields that do. An entity
-// whose file moved is matched by ID across the files. load provides it,
+// whose file moved is matched by identity across the files (DES-0059). load provides it,
 // from the sources and each version's schema.
 type Values interface {
 	Compare(before, after Version) ([]EntityChange, error)
@@ -76,9 +80,9 @@ type Values interface {
 // EntityHistory is every entity's changes, from HEAD's first-parent
 // history and the working tree.
 type EntityHistory struct {
-	// Changes are each entity's changes by ID, newest first. Changes made
-	// before the commit that last added the entity are left out: they are
-	// another entity's that had its ID.
+	// Changes are each entity's changes by identity (DES-0059), newest
+	// first. Changes made before the commit that last added the entity
+	// are left out: they are another entity's that had its identity.
 	Changes map[string][]*Change
 	// Order holds the first-parent commits, oldest first: a commit's index
 	// orders it among the others (DES-0058 compares commits by ancestry).
@@ -129,17 +133,18 @@ func (h *Repo) changesFrom(head *object.Commit, content Content, v Values) (*Ent
 	out := &EntityHistory{Changes: map[string][]*Change{}}
 	closed := map[string]bool{}
 	add := func(ec EntityChange, c *Change) {
-		if closed[ec.ID] {
+		key := ec.key()
+		if closed[key] {
 			return
 		}
 		if ec.Kind == Removed {
-			closed[ec.ID] = true
+			closed[key] = true
 			return
 		}
 		c.Kind, c.Fields = ec.Kind, ec.Fields
-		out.Changes[ec.ID] = append(out.Changes[ec.ID], c)
+		out.Changes[key] = append(out.Changes[key], c)
 		if ec.Kind == Added {
-			closed[ec.ID] = true
+			closed[key] = true
 		}
 	}
 
@@ -169,7 +174,7 @@ func (h *Repo) changesFrom(head *object.Commit, content Content, v Values) (*Ent
 		}
 		for _, ec := range changes {
 			maker := c
-			if m := makers[ec.ID]; m != nil {
+			if m := makers[ec.key()]; m != nil {
 				maker = m
 			}
 			add(ec, &Change{Commit: c.Hash.String(), Date: maker.Author.When.Format("2006-01-02"), Author: maker.Author.Name, Subject: subject(maker)})
@@ -262,7 +267,7 @@ func (w *walk) compare(parent, c *object.Commit) ([]EntityChange, error) {
 func (w *walk) makers(merge *object.Commit, changes []EntityChange) (map[string]*object.Commit, error) {
 	want := map[string]bool{}
 	for _, ec := range changes {
-		want[ec.ID] = true
+		want[ec.key()] = true
 	}
 	out := map[string]*object.Commit{}
 	seen := map[plumbing.Hash]bool{}
@@ -336,9 +341,17 @@ func (w *walk) own(c *object.Commit) (map[string]bool, error) {
 func ids(changes []EntityChange) map[string]bool {
 	out := map[string]bool{}
 	for _, ec := range changes {
-		out[ec.ID] = true
+		out[ec.key()] = true
 	}
 	return out
+}
+
+// key is the entity's identity, or its ID when Values gave none.
+func (ec EntityChange) key() string {
+	if ec.Identity != "" {
+		return ec.Identity
+	}
+	return ec.ID
 }
 
 // working compares the working tree's entities with HEAD's, in the files

@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="58" failures="0" errors="0">
-  <testsuite name="built-in" tests="42" failures="0" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="60" failures="0" errors="0">
+  <testsuite name="built-in" tests="44" failures="0" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in"></testcase>
     <testcase name="content/csv-column" classname="built-in"></testcase>
     <testcase name="content/csv-row" classname="built-in"></testcase>
     <testcase name="content/duplicate-id" classname="built-in"></testcase>
+    <testcase name="content/duplicate-identity" classname="built-in"></testcase>
     <testcase name="content/embed" classname="built-in"></testcase>
     <testcase name="content/embed-cycle" classname="built-in"></testcase>
     <testcase name="content/format" classname="built-in"></testcase>
     <testcase name="content/frontmatter" classname="built-in"></testcase>
+    <testcase name="content/identity-changed" classname="built-in"></testcase>
     <testcase name="content/image" classname="built-in"></testcase>
     <testcase name="content/query" classname="built-in"></testcase>
     <testcase name="content/tag" classname="built-in"></testcase>
@@ -50,11 +52,11 @@
     <testcase name="eco-change-type-valid" classname="rules"></testcase>
     <testcase name="equipment-calibration-current" classname="rules"></testcase>
     <testcase name="evidence-after-approval" classname="rules">
-      <system-out>VER/EVD-0002.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
+      <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
     </testcase>
     <testcase name="evidence-after-build" classname="rules"></testcase>
     <testcase name="evidence-current" classname="rules">
-      <system-out>VER/EVD-0002.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)&#xA;</system-out>
+      <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)&#xA;</system-out>
     </testcase>
     <testcase name="execution-not-in-future" classname="rules"></testcase>
     <testcase name="no-implements-deprecated-need" classname="rules"></testcase>
@@ -63,7 +65,7 @@
     <testcase name="requirement-reported" classname="rules"></testcase>
     <testcase name="requirement-title-unique" classname="rules"></testcase>
     <testcase name="requirement-verified" classname="rules">
-      <system-out>REQ/REQ-0003.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)&#xA;</system-out>
+      <system-out>REQ/e767acdaef6d.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)&#xA;</system-out>
     </testcase>
     <testcase name="risk-benefit-required" classname="rules"></testcase>
     <testcase name="superseded-entities-deprecated" classname="rules"></testcase>

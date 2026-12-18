@@ -28,6 +28,14 @@ import (
 // are left out: the loader never reads into a submodule, and a link out
 // of the repository is no part of its content.
 func (h *Repo) Tree(commit string) (fs.FS, error) {
+	return h.tree(commit)
+}
+
+// ErrNotInCommit is a component root a commit doesn't have, such as a
+// component added since.
+var ErrNotInCommit = errors.New("the component is not in the commit")
+
+func (h *Repo) tree(commit string) (fs.FS, error) {
 	c, err := h.r.CommitObject(plumbing.NewHash(commit))
 	if err != nil {
 		return nil, fmt.Errorf("reading commit %s: %w", Short(commit), err)
@@ -38,7 +46,7 @@ func (h *Repo) Tree(commit string) (fs.FS, error) {
 	}
 	if h.prefix != "" {
 		if tree, err = tree.Tree(h.prefix); err != nil {
-			return nil, fmt.Errorf("%s is not in commit %s", h.prefix, Short(commit))
+			return nil, fmt.Errorf("%s is not in commit %s: %w", h.prefix, Short(commit), ErrNotInCommit)
 		}
 	}
 	t := &treeFS{h: h, files: map[string]plumbing.Hash{}, dirs: map[string][]string{".": nil}}

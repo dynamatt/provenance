@@ -1,5 +1,6 @@
 // Package diff compares the design history file at two refs (DES-0055):
-// entities matched by ID and compared by their typed values, so a change
+// entities matched by identity (DES-0059) and compared by their typed
+// values, links by their targets' identities, so a change
 // of formatting alone is none; derived values, calculated fields and
 // query-field results, compared too and marked; and the files that are not
 // entities listed by path. The rendered diff of the pages (DES-0056) is in
@@ -15,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/dynamatt/provenance/internal/compare"
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/load"
@@ -25,8 +27,11 @@ import (
 	"github.com/dynamatt/provenance/internal/schema"
 )
 
-// Retyped is an entity whose ID the two sides give different types.
+// Retyped is an entity the two sides give different types.
 const Retyped Op = "retyped"
+
+// Renamed is an entity the two sides give different IDs (DES-0059).
+const Renamed Op = "renamed"
 
 // Diff is what changed from the old side to the new.
 type Diff struct {
@@ -69,7 +74,8 @@ type Side struct {
 	// it loaded (DES-0055).
 	Problems []problem.Problem
 
-	res *load.Result
+	res     *load.Result
+	resolve compare.Resolve
 }
 
 // Name is how the side is named: its ref and short commit, or the working
@@ -98,7 +104,9 @@ func NewSide(ref, commit, contentHash string, res *load.Result) *Side {
 
 // Entity is an entity that differs.
 type Entity struct {
-	ID string
+	// ID is the entity's ID on the new side, or on the old side for a
+	// removed entity; OldID is its ID on the old side, when renamed.
+	ID, OldID string
 	// Type is the entity's type on the new side, or on the old side for a
 	// removed entity; OldType is its type on the old side, when retyped.
 	Type, OldType string
@@ -133,7 +141,7 @@ func (d *Diff) Changed() bool {
 }
 
 // Count is how many entities differ by op: added, removed, retyped,
-// changed, and derived for those changed only in derived values.
+// renamed, changed, and derived for those changed only in derived values.
 func (d *Diff) Count(op string) int {
 	n := 0
 	for _, e := range d.Entities {
@@ -147,11 +155,13 @@ func (d *Diff) Count(op string) int {
 	return n
 }
 
-// Compare compares old with new. scope, when not nil, limits the
-// entities compared to its IDs (DES-0033).
+// Compare compares old with new, matching entities by identity
+// (DES-0059). scope, when not nil, limits the entities compared to its
+// IDs (DES-0033): an entity is compared when either side's ID is in it.
 func Compare(old, new *Side, scope map[string]bool) (*Diff, error) {
 	d := &Diff{Old: old, New: new, scope: scope}
 	a, b := entities(old.res), entities(new.res)
+	old.resolve, new.resolve = resolver(old.res), resolver(new.res)
 	ids := map[string]bool{}
 	for id := range a {
 		ids[id] = true
@@ -166,7 +176,7 @@ func Compare(old, new *Side, scope map[string]bool) (*Diff, error) {
 			}
 		}
 	}) {
-		if scope != nil && !scope[id] {
+		if scope != nil && !scope[a[id].id()] && !scope[b[id].id()] {
 			continue
 		}
 		e, err := compareEntity(old, new, a[id], b[id])
@@ -195,15 +205,38 @@ type side struct {
 	typed  *model.Entity
 }
 
+func (s side) id() string {
+	if s.parsed == nil {
+		return ""
+	}
+	return s.parsed.ID
+}
+
+// entities are a side's entities by identity.
 func entities(r *load.Result) map[string]side {
 	out := map[string]side{}
 	for _, e := range r.Parsed {
-		out[e.ID] = side{parsed: e}
+		out[e.Identity()] = side{parsed: e}
 	}
 	for _, e := range r.Entities {
-		out[e.ID] = side{parsed: e.Entity, typed: e}
+		out[e.Identity()] = side{parsed: e.Entity, typed: e}
 	}
 	return out
+}
+
+// resolver gives the identity of the entity an ID names on a side; an ID
+// no entity has is compared as written.
+func resolver(r *load.Result) compare.Resolve {
+	byID := map[string]string{}
+	for _, e := range r.Parsed {
+		byID[e.ID] = e.Identity()
+	}
+	return func(id string) string {
+		if ident, ok := byID[id]; ok {
+			return ident
+		}
+		return id
+	}
 }
 
 func compareEntity(old, new *Side, a, b side) (*Entity, error) {
@@ -214,6 +247,9 @@ func compareEntity(old, new *Side, a, b side) (*Entity, error) {
 		return &Entity{ID: a.parsed.ID, Type: a.parsed.Type, Op: Removed, Title: title(a), OldPath: a.parsed.Path}, nil
 	}
 	e := &Entity{ID: b.parsed.ID, Type: b.parsed.Type, Op: Changed, Title: title(b), Path: b.parsed.Path, OldPath: a.parsed.Path}
+	if a.parsed.ID != b.parsed.ID {
+		e.Op, e.OldID = Renamed, a.parsed.ID
+	}
 	if a.parsed.Type != b.parsed.Type {
 		e.Op, e.OldType = Retyped, a.parsed.Type
 	}
@@ -226,7 +262,7 @@ func compareEntity(old, new *Side, a, b side) (*Entity, error) {
 		}
 		return e, nil
 	}
-	e.Fields = compareValues(a.typed, b.typed)
+	e.Fields = compareValues(a.typed, b.typed, old.resolve, new.resolve)
 	if len(e.Fields) == 0 && e.Op == Changed {
 		return nil, nil
 	}

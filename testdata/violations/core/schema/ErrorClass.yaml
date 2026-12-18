@@ -20,4 +20,7 @@ fields:
   - name: examples
     type: list
     of: Example
-    required: true
+  # A check that compares the working tree with HEAD, which no committed
+  # example can show: its tests are elsewhere, and it has no examples.
+  - name: working_tree
+    type: boolean

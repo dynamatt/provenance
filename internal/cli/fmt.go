@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,13 +19,21 @@ import (
 	"github.com/dynamatt/provenance/internal/repo"
 )
 
+// rewrite is an entity file's canonical form.
+type rewrite struct {
+	path string
+	out  []byte
+}
+
 // runFmt writes entity files in canonical form (DES-0038): the files
 // changed since HEAD under the paths given, or every one with --all. It
 // reads the repository without typing it (load.Read): formatting needs
 // the schema and the files, not the graph. It writes nothing unless every
 // file it would write passes canon's checks; with --check it writes
 // nothing and lists the files not in canonical form. A file it can't read
-// is skipped and reported, exit 1.
+// is skipped and reported, exit 1. It names each entity file by its
+// identity (DES-0038, DES-0059): a new file by its contents, a committed
+// one by the hash of its name, so a committed file keeps its identity.
 func runFmt(c *cobra.Command, args []string) error {
 	name := commandName(c)
 	all, _ := c.Flags().GetBool("all")
@@ -78,10 +87,6 @@ func runFmt(c *cobra.Command, args []string) error {
 			}
 		}
 	}
-	type rewrite struct {
-		path string
-		out  []byte
-	}
 	var rewrites []rewrite
 	for _, e := range res.Parsed {
 		if _, skip := skipped[e.Path]; skip || !selected(e.Path) {
@@ -96,6 +101,10 @@ func runFmt(c *cobra.Command, args []string) error {
 		}
 	}
 	slices.SortFunc(rewrites, func(a, b rewrite) int { return strings.Compare(a.path, b.path) })
+	renames, err := fileNames(rp, res, selected, skipped, rewrites)
+	if err != nil {
+		return fmt.Errorf("%s: %w; nothing was written", name, err)
+	}
 	for _, rw := range rewrites {
 		if !check {
 			local := filepath.Join(rp.Root, filepath.FromSlash(rw.path))
@@ -107,18 +116,89 @@ func runFmt(c *cobra.Command, args []string) error {
 				return fmt.Errorf("%s: %w", name, err)
 			}
 		}
-		fmt.Fprintln(c.OutOrStdout(), rw.path)
+		if _, renamed := renames[rw.path]; !renamed {
+			fmt.Fprintln(c.OutOrStdout(), rw.path)
+		}
+	}
+	for _, from := range slices.Sorted(maps.Keys(renames)) {
+		to := renames[from]
+		if !check {
+			if err := os.Rename(filepath.Join(rp.Root, filepath.FromSlash(from)), filepath.Join(rp.Root, filepath.FromSlash(to))); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+		}
+		fmt.Fprintf(c.OutOrStdout(), "%s → %s\n", from, to)
 	}
 	for _, p := range slices.Sorted(maps.Keys(skipped)) {
 		fmt.Fprintf(c.ErrOrStderr(), "%s: %s; skipped\n", name, skipped[p])
 	}
 	switch {
-	case check && len(rewrites) > 0:
-		return exitcode.Failed(fmt.Errorf("%s: the files listed are not in canonical form", name))
+	case check && len(rewrites)+len(renames) > 0:
+		return exitcode.Failed(fmt.Errorf("%s: the files listed are not in canonical form or not named by their identity", name))
 	case len(skipped) > 0:
 		return exitcode.Failed(fmt.Errorf("%s: files that could not be read were skipped", name))
 	}
 	return nil
+}
+
+// fileNames are the new names of the selected entity files not named by
+// their identity (DES-0059), by old path: a file not in HEAD by the hash
+// of the component code and its contents, as formatted; a committed one
+// by the hash of its name, its identity already. A new file already
+// named by twelve hex digits keeps its name, unless another entity has
+// its identity, as a copy has. A name another file or entity already has
+// is an error.
+func fileNames(rp *repo.Repo, res *load.Result, selected func(string) bool, skipped map[string]string, rewrites []rewrite) (map[string]string, error) {
+	committed, err := res.Committed()
+	if err != nil {
+		return nil, err
+	}
+	formatted := map[string][]byte{}
+	for _, rw := range rewrites {
+		formatted[rw.path] = rw.out
+	}
+	held := map[string]int{}
+	for _, e := range res.Parsed {
+		held[e.Identity()]++
+	}
+	out := map[string]string{}
+	taken := map[string]string{}
+	for _, e := range res.Parsed {
+		if _, skip := skipped[e.Path]; skip || !selected(e.Path) || !strings.EqualFold(path.Ext(e.Path), ".md") {
+			continue
+		}
+		base := path.Base(e.Path)
+		stem := base[:len(base)-len(".md")]
+		isNew := !committed(e.Path)
+		var ident string
+		switch {
+		case entity.IsIdentity(stem) && path.Ext(base) == ".md" && !(isNew && held[stem] > 1):
+			continue
+		case isNew:
+			b, ok := formatted[e.Path]
+			if !ok {
+				if b, err = os.ReadFile(filepath.Join(rp.Root, filepath.FromSlash(e.Path))); err != nil {
+					return nil, err
+				}
+			}
+			ident = entity.NewIdentity(rp.Component.Code, b)
+			if held[ident] > 0 {
+				return nil, fmt.Errorf("%s would be named %s.md, the identity of another entity, as a copy is: change it first", e.Path, ident)
+			}
+		default:
+			ident = e.Identity()
+		}
+		to := path.Join(path.Dir(e.Path), ident+".md")
+		if prev, ok := taken[to]; ok {
+			return nil, fmt.Errorf("%s and %s would both be named %s", prev, e.Path, to)
+		}
+		if _, err := os.Stat(filepath.Join(rp.Root, filepath.FromSlash(to))); err == nil {
+			return nil, fmt.Errorf("%s would be named %s, which another file has", e.Path, to)
+		}
+		taken[to] = e.Path
+		out[e.Path] = to
+	}
+	return out, nil
 }
 
 // repoPaths are args, paths relative to cwd, as slash-separated paths

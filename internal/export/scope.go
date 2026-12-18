@@ -68,11 +68,19 @@ func (e *ScopeError) Error() string {
 // ResolveScope resolves path (as given on the command line, relative to the
 // working directory cwd) in the repository at root:
 //
-//   - an entity file scopes to the entity and everything its content pulls
-//     in (query.Graph.Dependencies), and is rendered as the main page;
+//   - an entity file, or an entity's ID, scopes to the entity and
+//     everything its content pulls in (query.Graph.Dependencies), and is
+//     rendered as the main page;
 //   - any other file must be a query file, a YAML from/where document, and
 //     scopes to its result set.
 func ResolveScope(g *query.Graph, root, cwd, path string) (*Scope, error) {
+	if !strings.ContainsAny(path, `/\`) && !strings.HasSuffix(path, ".md") {
+		for _, e := range g.Entities {
+			if e.ID == path {
+				return entityScope(g, e, path)
+			}
+		}
+	}
 	abs := path
 	if !filepath.IsAbs(abs) {
 		abs = filepath.Join(cwd, abs)
@@ -91,12 +99,14 @@ func ResolveScopeIn(g *query.Graph, fsys fs.FS, rel string) (*Scope, error) {
 	sc := &Scope{Path: rel}
 	for _, e := range g.Entities {
 		if e.Path == rel {
-			deps, err := g.Dependencies(e)
-			if err != nil {
-				return nil, err
+			return entityScope(g, e, rel)
+		}
+	}
+	if _, err := fs.Stat(fsys, rel); errors.Is(err, fs.ErrNotExist) {
+		for _, e := range g.Entities {
+			if e.ID == rel {
+				return entityScope(g, e, rel)
 			}
-			sc.Root, sc.IDs = e, deps.IDs
-			return sc, nil
 		}
 	}
 
@@ -124,4 +134,14 @@ func ResolveScopeIn(g *query.Graph, fsys fs.FS, rel string) (*Scope, error) {
 	}
 	slices.Sort(sc.IDs)
 	return sc, nil
+}
+
+// entityScope is the scope of entity e, given as given: e and everything
+// its content pulls in.
+func entityScope(g *query.Graph, e *model.Entity, given string) (*Scope, error) {
+	deps, err := g.Dependencies(e)
+	if err != nil {
+		return nil, err
+	}
+	return &Scope{Path: given, Root: e, IDs: deps.IDs}, nil
 }

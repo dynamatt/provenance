@@ -45,7 +45,10 @@ type errorClass struct {
 	ID       string `yaml:"id"`
 	Rule     string `yaml:"rule"`
 	Severity string `yaml:"severity"`
-	Examples []struct {
+	// WorkingTree marks a check that compares the working tree with
+	// HEAD, which no committed example can show.
+	WorkingTree bool `yaml:"working_tree"`
+	Examples    []struct {
 		File   string `yaml:"file"`
 		Expect string `yaml:"expect"`
 	} `yaml:"examples"`
@@ -109,6 +112,12 @@ func TestViolationsExamples(t *testing.T) {
 					t.Errorf("%s: clean example %s is reported: %v", c.ID, ex.File, got)
 				}
 			}
+		}
+		if c.WorkingTree {
+			if len(c.Examples) > 0 {
+				t.Errorf("%s (%s): a working-tree check has no committed examples", c.ID, c.Rule)
+			}
+			continue
 		}
 		if violation == 0 || clean == 0 {
 			t.Errorf("%s (%s): has %d violation and %d clean examples, want at least one of each", c.ID, c.Rule, violation, clean)

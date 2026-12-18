@@ -127,18 +127,69 @@ codes already composed into this repository.`,
 	return c
 }
 
-func newRenameCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:   "rename <old-id> <new-id>",
-		Short: "Rename an entity ID and rewrite every reference to it",
-		Long: `Rewrite an entity's ID and every structured reference to it — links, inline
-cross-references and query-block filters — across the repository, in one commit.
+func newNewCmd() *cobra.Command {
+	c := &cobra.Command{
+		Use:   "new <Type> [id]",
+		Short: "Write a new entity's file, with the next ID",
+		Long: `Write a new entity of the given type: a file in canonical form holding its ID and
+type, and its title with --title, in the type's folder (named for its ID prefix) or
+--dir. The ID is the next free number in the type's series, or the one given; a type
+whose IDs its authors write (ids: manual) needs one.
 
-Unavailable once the ID is frozen by appearing in a signed release tag.`,
-		Args:        exactArgs("old-id", "new-id"),
-		Annotations: notImplementedYet,
-		RunE:        notImplemented,
+The file is named by twelve hex digits, its identity, which stays the same whatever
+its ID becomes, so history follows it through a rename. Two people adding entities on
+two branches get different file names, so git merges them without a conflict; a
+duplicate ID is fixed with rename. The path written is printed.
+
+Exit codes: 0 written; 2 an unknown type, an ID taken or not of the type's form, or a
+tool error.`,
+		Args: rangeArgs("Type", "id"),
+		RunE: runNew,
 	}
+	c.Flags().String("dir", "", "write the file in `folder` instead of the type's")
+	c.Flags().String("title", "", "the new entity's `title`")
+	return c
+}
+
+func newRenameCmd() *cobra.Command {
+	c := &cobra.Command{
+		Use:   "rename <id> [<new-id>]",
+		Short: "Rename an entity ID and rewrite every reference to it",
+		Long: `Rewrite an entity's ID and every structured reference to it — its own id:, links in
+frontmatter and list rows, [[ID]], [[ID#tag]] and ![[ID]] in Markdown, and condition
+values in query blocks, rules and schema query fields — in place, in one change. The
+files are written for you to review and commit; nothing is committed, and no file is
+renamed, since a file's name gives the entity's identity, which stays the same.
+
+<id> is the entity's ID, or its identity (its file's name) when two entities share the
+ID. Give the new ID, or --next for the next free number in the type's series; with
+--against <ref> it is free on that branch too, the one a pull request merges into.
+
+Nothing changes, and what needs a decision is listed with exit 1, when the ID is
+written in plain text (prose, comments, code): --include-text rewrites it, --skip-text
+leaves it; or in a CSV file, which Provenance never writes: --include-csv rewrites it.
+
+For an ID two entities share after a merge, each reference is renamed when it meant
+this entity on the side of the merge that wrote it, by blame through the merge; one
+written in the merge, after it or not yet committed is listed instead, and
+--leave-ambiguous leaves it naming the other entity.
+
+--check changes nothing and lists what would change.
+
+Exit codes: 0 renamed, or nothing to change with --check; 1 something listed to decide,
+or changes with --check; 2 tool or usage error, an unknown entity, or a new ID that is
+taken or not of the type's form.`,
+		Args: rangeArgs("id", "new-id"),
+		RunE: runRename,
+	}
+	c.Flags().Bool("next", false, "use the next free ID in the type's series")
+	c.Flags().String("against", "", "with --next, a branch or commit whose IDs are taken too")
+	c.Flags().Bool("check", false, "change nothing; list what would change")
+	c.Flags().Bool("include-text", false, "rewrite plain-text mentions too")
+	c.Flags().Bool("skip-text", false, "leave plain-text mentions as they are")
+	c.Flags().Bool("include-csv", false, "rewrite the ID in CSV files too")
+	c.Flags().Bool("leave-ambiguous", false, "leave references whose merge side can't be told naming the other entity")
+	return c
 }
 
 func newFmtCmd() *cobra.Command {
@@ -190,7 +241,7 @@ tag, commit or any revision git resolves, such as HEAD~2. Each side is read from
 git's objects with its own schema and templates; nothing is checked out.
 
 A side that has problems loading is compared as far as it loads, and its problems
-are listed first. --scope takes a query file or an entity file, as export's does,
+are listed first. --scope takes a query file, an entity file or an entity's ID, as export's does,
 resolved at each side; an entity in either side's scope is compared.
 
 Each --output names an output: text; html, one self-contained file showing each
@@ -206,7 +257,7 @@ anything did.`,
 		Args: maxArgs(2),
 		RunE: runDiff,
 	}
-	c.Flags().String("scope", "", "`path` to a query file or entity file that limits the entities compared")
+	c.Flags().String("scope", "", "`path` to a query file or entity file, or an entity ID, that limits the entities compared")
 	c.Flags().StringArray("output", nil, "output to write, as `name` or name=file: text, html or a template in templates/diff/; repeatable (default: text to standard output)")
 	c.Flags().Bool("exit-code", false, "exit 1 when anything differs")
 	return c
@@ -219,7 +270,7 @@ func newExportCmd() *cobra.Command {
 		Long: `Run the exporter for format: website, pdf, docx, or a project-added exporter.
 
 --scope takes a path to a standalone query file (a YAML from/where document) or to an
-entity file. Pointed at a Document entity, export renders that Document through its own
+entity file, or an entity's ID. Pointed at a Document entity, export renders that Document through its own
 template rather than the generic per-type rendering of its scoped entities.
 
 --out defaults to ./_site. A non-empty output folder is only cleared if it contains a
@@ -232,7 +283,7 @@ is validate's job.`,
 		Annotations: inDevelopment,
 		RunE:        runExport,
 	}
-	c.Flags().String("scope", "", "`path` to a query file or entity file that limits what is exported")
+	c.Flags().String("scope", "", "`path` to a query file or entity file, or an entity ID, that limits what is exported")
 	c.Flags().String("out", "_site", "output folder `path`")
 	return c
 }

@@ -46,6 +46,15 @@
               }
             },
             {
+              "id": "content/duplicate-identity",
+              "shortDescription": {
+                "text": "Two entities with one identity"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "content/embed",
               "shortDescription": {
                 "text": "An embed inside running text"
@@ -79,6 +88,15 @@
               },
               "defaultConfiguration": {
                 "level": "error"
+              }
+            },
+            {
+              "id": "content/identity-changed",
+              "shortDescription": {
+                "text": "An entity file renamed by hand since HEAD"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
               }
             },
             {
@@ -400,7 +418,7 @@
       "results": [
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "type AbstractPrefix is abstract: it has no entities, so no id_prefix; give it to the types that extend it"
@@ -421,7 +439,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "did not find expected ',' or ']'"
@@ -442,7 +460,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"steps\": a list of rows has no form in a CSV cell; a type with a source can list only values (of: a built-in type or an enum)"
@@ -463,7 +481,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "type CycleA extends itself (CycleA → CycleB → CycleA)"
@@ -484,7 +502,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "type CycleB extends itself (CycleB → CycleA → CycleB)"
@@ -505,7 +523,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "type ExtendsUnknown: extends: unknown type \"Nowhere\" (types: AbstractPrefix, CsvListOfRows, CycleA, CycleB, ExtendsUnknown, FieldName, Fine, FineChild, QueryInCsv, QueryWithoutOf, Redeclared, UnknownType)"
@@ -526,7 +544,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"verifiedBy\": a field's name is lower-case snake_case: a letter, then letters, digits and single underscores, such as verified_by"
@@ -547,7 +565,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"scope\": a query has no form in a CSV cell; a type with a source cannot have a query field"
@@ -568,7 +586,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"scope\": a query field needs of: naming the types its query may select, e.g. of: [Requirement]"
@@ -589,7 +607,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"title\" is inherited from Fine (schema/Fine.yaml:4); a subtype adds fields, it does not declare its parent's again"
@@ -610,7 +628,7 @@
         },
         {
           "ruleId": "schema/file",
-          "ruleIndex": 28,
+          "ruleIndex": 30,
           "level": "error",
           "message": {
             "text": "field \"status\": unknown type \"AprovalStatus\" (expected string, text, number, date, boolean, link, list, calculated, query)"

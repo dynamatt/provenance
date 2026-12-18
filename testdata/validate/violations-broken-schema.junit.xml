@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="42" failures="1" errors="0">
-  <testsuite name="built-in" tests="42" failures="1" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="44" failures="1" errors="0">
+  <testsuite name="built-in" tests="44" failures="1" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in"></testcase>
     <testcase name="content/csv-column" classname="built-in"></testcase>
     <testcase name="content/csv-row" classname="built-in"></testcase>
     <testcase name="content/duplicate-id" classname="built-in"></testcase>
+    <testcase name="content/duplicate-identity" classname="built-in"></testcase>
     <testcase name="content/embed" classname="built-in"></testcase>
     <testcase name="content/embed-cycle" classname="built-in"></testcase>
     <testcase name="content/format" classname="built-in"></testcase>
     <testcase name="content/frontmatter" classname="built-in"></testcase>
+    <testcase name="content/identity-changed" classname="built-in"></testcase>
     <testcase name="content/image" classname="built-in"></testcase>
     <testcase name="content/query" classname="built-in"></testcase>
     <testcase name="content/tag" classname="built-in"></testcase>

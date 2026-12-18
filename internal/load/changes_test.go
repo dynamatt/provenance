@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/history/historytest"
 	"github.com/dynamatt/provenance/internal/repo"
@@ -61,7 +62,7 @@ func rows(t *testing.T, dir string, names map[string]string, id string) string {
 		t.Fatal(err)
 	}
 	var out []string
-	for _, c := range eh.Changes[id] {
+	for _, c := range eh.Changes[identityOf(t, res, id)] {
 		name := names[c.Commit]
 		if c.Commit == "" {
 			name = "work"
@@ -263,5 +264,49 @@ func TestAtReadsHistoryUpToItsCommit(t *testing.T) {
 	}
 	if got := changedOn(at); got != "2026-11-01" {
 		t.Errorf("at the first commit: %q, want 2026-11-01", got)
+	}
+}
+
+// identityOf is the identity of the entity res holds with ID id; the ID
+// itself when none does.
+func identityOf(t *testing.T, res *Result, id string) string {
+	t.Helper()
+	for _, e := range res.Parsed {
+		if e.ID == id {
+			return e.Identity()
+		}
+	}
+	return id
+}
+
+// An entity's changes follow its identity (DES-0059): renaming its ID
+// keeps its history, with id among the fields changed; an entity linking
+// to it, its link rewritten, has no change; and a file renamed to its
+// identity's digits, as fmt does, is no change.
+func TestChangesFollowIdentity(t *testing.T) {
+	linked := docSchema + "  - {name: refs, type: link, target: [Doc], cardinality: many}\n"
+	base := map[string]string{"schema/Doc.yaml": linked}
+	r := historytest.New(t)
+	names := map[string]string{}
+	c1 := r.Commit(historytest.Commit{Message: "add", Author: on(ann, 1), Files: with(base, map[string]string{
+		"DOC/DOC-0001.md": doc("DOC-0001", "title: Pump\n", "Primed.\n"),
+		"DOC/DOC-0002.md": doc("DOC-0002", "title: Test\nrefs: [DOC-0001]\n", "Tests [[DOC-0001]].\n"),
+	})})
+	names[c1] = "c1"
+	c2 := r.Commit(historytest.Commit{Message: "rename", Author: on(bea, 2), Parents: []string{c1}, Files: with(base, map[string]string{
+		"DOC/DOC-0001.md": doc("DOC-0101", "title: Pump\n", "Primed.\n"),
+		"DOC/DOC-0002.md": doc("DOC-0002", "title: Test\nrefs: [DOC-0101]\n", "Tests [[DOC-0101]].\n"),
+	})})
+	names[c2] = "c2"
+	r.Commit(historytest.Commit{Message: "fmt", Author: on(bea, 3), Parents: []string{c2}, Files: with(base, map[string]string{
+		"DOC/" + entity.NameIdentity("DOC-0001") + ".md": doc("DOC-0101", "title: Pump\n", "Primed.\n"),
+		"DOC/" + entity.NameIdentity("DOC-0002") + ".md": doc("DOC-0002", "title: Test\nrefs: [DOC-0101]\n", "Tests [[DOC-0101]].\n"),
+	})})
+
+	if got, want := rows(t, r.Dir, names, "DOC-0101"), "c2 2026-11-02 Bea changed [id]\nc1 2026-11-01 Ann added [title text]"; got != want {
+		t.Errorf("rows of the renamed entity:\n%s\nwant:\n%s", got, want)
+	}
+	if got, want := rows(t, r.Dir, names, "DOC-0002"), "c1 2026-11-01 Ann added [title text refs]"; got != want {
+		t.Errorf("rows of the entity linking to it:\n%s\nwant:\n%s", got, want)
 	}
 }

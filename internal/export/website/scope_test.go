@@ -50,6 +50,22 @@ func TestEntityScope(t *testing.T) {
 	}
 }
 
+// An entity's ID scopes as its file does (DES-0059: files are named by
+// their identity, which nobody types).
+func TestIDScope(t *testing.T) {
+	byPath, err := exportScoped(t, maps.Clone(scopeRepo), "N/N-1.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID, err := exportScoped(t, maps.Clone(scopeRepo), "N-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !maps.EqualFunc(byPath, byID, func(a, b []byte) bool { return string(a) == string(b) }) {
+		t.Errorf("--scope N-1 exported %s, --scope N/N-1.md %s", pages(byID), pages(byPath))
+	}
+}
+
 func TestQueryScope(t *testing.T) {
 	files, err := exportScoped(t, maps.Clone(scopeRepo), "scopes/ranked.yaml")
 	if err != nil {

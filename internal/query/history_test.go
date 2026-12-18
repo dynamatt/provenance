@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/model"
 )
@@ -57,6 +58,17 @@ var historyEntities = map[string]string{
 // procedure changed on the 3rd (c3) after its approval on the 1st. The
 // evidence was added on the 2nd (c2).
 func historyOf() *history.EntityHistory {
+	eh := historyByID()
+	byIdentity := map[string][]*history.Change{}
+	for id, cs := range eh.Changes {
+		byIdentity[entity.NameIdentity(id)] = cs // each in <ID>.md
+	}
+	eh.Changes = byIdentity
+	return eh
+}
+
+// historyByID is historyOf's changes by ID, as written.
+func historyByID() *history.EntityHistory {
 	return &history.EntityHistory{
 		Order: []string{"c1", "c2", "c3", "c4"},
 		Changes: map[string][]*history.Change{
