@@ -1096,6 +1096,33 @@ expect 0 '^See \[\[REQ-0005\]\]\.$' cat USR/a5712fef9504.md
 expect 1 '' sh -c "'$PROV' validate | grep content/duplicate-id"
 cd "$EXAMPLE_DIR"
 
+# verify artifact (DES-0025): a manifest listing this binary, signed with a
+# throwaway release key, verifies it with --key; the built-in keys don't
+# trust that key; a dev build has no release to download; a manifest that
+# lists another binary, or that was changed after signing, fails.
+ART="$WORK/artifact"
+mkdir -p "$ART/keys"
+(cd "$SCRIPTS_DIR/.." && go run ./tools/releasekey -dir "$ART/keys" >"$ART/secret" 2>/dev/null)
+ARTKEY=$(ls "$ART"/keys/*.pub)
+ARTID=$(basename "$ARTKEY" .pub)
+cp "$PROV" "$ART/provenance-linux-amd64"
+(cd "$ART" && sha256sum provenance-linux-amd64 | sed 's/ \*/  /' >SHA256SUMS)
+sign_manifest() { (cd "$SCRIPTS_DIR/.." && RELEASE_SIGNING_KEY=$(cat "$ART/secret") go run ./tools/signmanifest -release v9.9.9 -keys "$ART/keys" "$ART/SHA256SUMS" >/dev/null); }
+sign_manifest
+expect 0 "^$ART/provenance-linux-amd64 is provenance-linux-amd64 of v9\\.9\\.9\$" "$PROV" verify artifact --path "$ART/provenance-linux-amd64" --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
+expect 0 "^signed by: key $ARTID \\(given with --key\\)\$" "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
+expect 0 '"match": true' "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY" --json
+expect 1 "signed by key $ARTID, which is not trusted" "$PROV" verify artifact --manifest "$ART/SHA256SUMS"
+expect 1 "SHA256SUMS is v9\\.9\\.9's, not v1\\.0\\.0's" "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY" --release v1.0.0
+expect 1 'is not a release version: this is a development build' "$PROV" verify artifact --release v0.10.0-alpha-2-gd44d270
+printf 'other\n' >"$ART/other"
+expect 1 "is not in v9\\.9\\.9's manifest\$" "$PROV" verify artifact --path "$ART/other" --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
+printf '%064d  other\n' 0 >>"$ART/SHA256SUMS"
+expect 1 'SHA256SUMS: bad signature: the signature does not match the file$' "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
+rm "$ART/SHA256SUMS.minisig"
+expect 1 'no signature .*SHA256SUMS\.minisig beside the manifest' "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
+expect 2 '--signature goes with --manifest' "$PROV" verify artifact --signature x
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures acceptance step(s) failed"
 	exit 1
