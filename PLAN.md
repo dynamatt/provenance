@@ -95,7 +95,13 @@
 - [x] E10.4 `changes` and `last_changed`
 - [x] E10.5 The scenarios
 - [x] E10.6 History it can't read
-- [ ] E10.7 Epic close-out
+- [x] E10.7 Epic close-out
+- [ ] E11.1 Design
+- [ ] E11.2 Identity
+- [ ] E11.3 New entities and ID schemes
+- [ ] E11.4 The reference index
+- [ ] E11.5 `rename`
+- [ ] E11.6 Epic close-out
 
 ## Shape of the plan
 
@@ -2284,7 +2290,9 @@ request on the example shows its changes on the run's summary page.
 
 ## Epic 10 — History in rules
 
-> **Status: decisions agreed with Matt 2026-11-20**; git's behaviour
+> **Status: closed 2026-11-30**, released as `v0.9.0-alpha`; the
+> example's and the DDF's Validate workflows are pinned to it. Decisions
+> agreed with Matt 2026-11-20; git's behaviour
 > reviewed in E10.1, and the design is DES-0058. Outlined 2026-10-25 (H1–H5). Revised with Matt
 > after Epic 9:
 > - H1 is a per-entity list of changes, not a new operator, and
@@ -2401,6 +2409,7 @@ E10.1 checks each scenario against git and GitHub, records it in the DES, and ea
 | The pin | On the example's `task/E10.2-example` commit until that PR merges into its epic branch; then on the epic branch. (E10.4) |
 | The scenarios | S1–S17 and S19 run as `validate`'s tests over repositories `historytest` builds commit by commit, with the example's four rules (S18 is acceptance's, E10.6). S2 found that `execution-not-in-future` as first written compared the date with every change that ever set it, so evidence run again tripped it on its first record; it now counts the changes made on or after the date and reports none (example, DES-0058). (E10.5) |
 | History it can't read | Already the case from E10.4: a shallow clone is history's `ShallowError`, naming `fetch-depth: 0`; no git repository is `query.ErrNoHistory`; both stop `validate` (exit 2) at the first rule reading history. Export of the example reads none and carries on. E10.6 adds the test and acceptance step for each, and the DDF's Validate fetches the whole history. A linked worktree inside the checkout (`git worktree add`, as an agent's `.claude/worktrees/`) had every entity read twice, as `content/duplicate-id`, because the walk stopped only at a `.git` folder; it now skips any folder holding `.git`, file or folder: a worktree, a submodule or a nested clone (DES-0006). (E10.6) |
+| Close-out | The example's epic was squash-merged into its `main`, so the pinned `6ea3e8c` wasn't on it and CI on provenance's `main` couldn't fetch it. The pin moved to the example's `main` (`340562c`, the same tree), and the golden site's revision rows now show that one commit. A squash merge dates every change it carries the merge day, as DES-0058 warns; the example's rules report the same as before. Built-in fields are listed on one website page, Concepts → Built-in fields. (E10.7) |
 | Requirements | REQ-0142 (changes in conditions) and REQ-0143 (stale dependent records), both tracing USR-0023, implemented by DES-0058; DES-0015 and DES-0016 cite them. (E10.1) |
 
 ### Order
@@ -2469,6 +2478,69 @@ The pin moves to the epic branch.
 - release `v0.9.0-alpha`;
 - the example's and the DDF's workflows pinned to it.
 
+## Epic 11 — Identity and `rename`
+
+> **Status: proposed 2026-11-30, revised with Matt 2026-12-18.** An
+> entity's identity is its file name, not its ID, and IDs stay how
+> entities refer to each other. That replaced a `uid:` field in every
+> file (2026-11-30) and rename events in a signed ledger (2026-12-02):
+> a file name needs nothing written in the file, can't be copied with
+> the file, and is already unique within a folder, so two branches
+> adding entities no longer collide in git. All decided; `fmt` names
+> every file by its identity (Matt, 2026-12-18).
+
+**Goal:** an entity keeps one identity for life, whatever its ID.
+`provenance rename REQ-0001 REQ-0101` rewrites every structured
+reference to the ID (REQ-0014, DES-0008), so a duplicate ID created by
+a merge can be fixed (DES-0007). History, export stamps, `diff` and,
+later, signatures follow the identity, so a rename hides no stale
+evidence and leaves no signature stale.
+
+Where IDs are written in the example: link fields in frontmatter, and in
+list rows; `[[ID]]`, `[[ID#tag]]` and `![[ID]]` in Markdown (90, 6 and 1);
+CSV link cells (`anomalies.csv` and `complaints.csv` name REQ-0001–0003);
+condition values in query blocks, rules and schema query fields (none
+yet). Comments and prose also name IDs, some of them the DDF's.
+
+**Identity**
+
+| # | Decision |
+| --- | --- |
+| I1 | An entity's identity comes from its file name, whatever its folder: a name of twelve lower-case hex digits (I2) is the identity; any other name's identity is the first twelve hex digits of the SHA-256 of `provenance-identity-v1`, a NUL and the name, so `REQ-0005.md` is `3f9a…` before and after `fmt` renames it to that (I4). Nothing is recorded and anyone can recompute it. History keyed by identity reaches back before this epic, where a file's name was its ID. Two files with one identity anywhere in the repository is an error, `content/duplicate-identity`. A row of a CSV file has no file of its own: its identity is its ID column (DES-0053). (Matt, 2026-12-18) |
+| I2 | A new entity's file is named by twelve lower-case hex digits, `REQ/3f9a1c07b2e4.md`, with no prefix: the folder already groups a type's files, and the name says nothing the file contradicts if its type or ID changes. The digits are the start of the SHA-256 of the component code and the file's contents when it is named, so naming is deterministic (Rule 6). Lower case, because macOS and Windows file systems ignore case. Twelve digits make any collision among 10,000 entities about one in five million; one is reported by I1. A name of hex digits never looks like an ID, which has a prefix and a hyphen. (Matt, 2026-12-18) |
+| I3 | `provenance new <Type>` writes a new entity's file, named by I2, in the type's folder (its `id_prefix`, or `--dir`), with the next ID or, for a type with manual IDs, the one given. (Matt, 2026-12-17) |
+| I4 | `fmt` names every entity file by its identity. A new file, one not in HEAD, is named by I2, from its contents: by its name, two branches' `REQ-0006.md` would be named alike. A committed file whose name isn't twelve hex digits is named by I1, from its name, so its identity doesn't change. `fmt --check` lists files not so named, so a repository's first `fmt --all` renames its files, each a 100% rename to git, and changes no entity. (Matt, 2026-12-17 and 2026-12-18) |
+| I5 | A type's schema says how its IDs are made: `ids: auto` (the default), `PREFIX-NNNN` numbered in its series (DES-0007); or `ids: manual`, a lower-case name the author writes, unique in the repository, such as `catastrophic` for a severity level, so `severity: catastrophic` reads without looking anything up. (Matt, 2026-12-18) |
+| I6 | Two versions of an entity are compared with each link resolved to its target's identity, so renaming a target changes no entity that links to it: no row in its `changes`, no stale evidence. `sign` signs the same form, so a rename leaves signatures valid. |
+| I7 | A file renamed in one change with its entity otherwise unchanged gives the entity a new identity, and its history starts again: a warning, `content/identity-changed`, says to keep the file's name. |
+
+**Rename**
+
+| # | Decision |
+| --- | --- |
+| R1 | Structured references are rewritten. Plain-text mentions of the ID (prose, comments) stop the command: it changes nothing, lists each mention with its file and line, and exits 1. `--include-text` rewrites them too; `--skip-text` leaves them. (Matt, 2026-11-30) |
+| R2 | `rename` writes the files and does not commit, like `fmt`; the user reviews and commits. REQ-0014's "in one commit" becomes "in one change". |
+| R3 | `rename` never renames a file: its name gives the entity's identity (I1). A file named by its old ID, `REQ-0005.md`, is renamed by `fmt` (I4) without its identity changing. (Matt, 2026-12-18, reversing 2026-11-30) |
+| R4 | History follows the identity (I1). |
+| R5 | Renaming an entity read from a CSV file, or an ID a CSV cell names, is refused, naming the file, since Provenance never writes those files (DES-0053). `--include-csv` rewrites the file anyway. (Matt, 2026-11-30) |
+| R6 | REQ-0015 (released IDs frozen) waits for `release tag`, which adds the refusal. |
+| R7 | `diff` pairs entities by identity, so a rename shows as one entity renamed. |
+| R8 | The entity to rename is named by its ID or, when two entities share it, by its identity: `rename 3f9a1c07b2e4 --next`. |
+| R9 | `--next` gives the next free number in the type's series, free on the branch `--against` names as well, the one a pull request merges into. |
+| R10 | **A duplicate ID is fixed before it merges.** `content/duplicate-id` on a pull request's merge commit names both entities, their identities and the side each came from, and says to rename the branch's: on the branch the ID means one entity, so every reference to it is renamed. (Matt, 2026-12-18) |
+| R11 | **A duplicate already merged.** Each reference to the ID meant, on the side of the merge that wrote it, that side's entity. A reference in a file identical to one parent's means that parent's entity; in a file both sides changed, the side that wrote its line (blame through the merge); one already at the merge base, what it meant there. One written in the merge commit, later, or not yet committed is ambiguous: `rename` changes nothing, lists them, and exits 1; `--leave-ambiguous` leaves them naming the entity that keeps the ID. (Matt, 2026-12-18) |
+
+**Tasks**
+
+| Task | What |
+| --- | --- |
+| E11.1 Design | A new DES for identity (I1–I7); DES-0006, DES-0007, DES-0008, DES-0038, DES-0055 and DES-0058 amended; REQ-0014 to "one change"; R1–R11 |
+| E11.2 Identity | Identity from file names; `content/duplicate-identity` and `content/identity-changed`; history, export stamps and `diff` keyed by identity; links resolved to identities when comparing (I6, R7) |
+| E11.3 New entities and ID schemes | I2 names; `provenance new`; `fmt` naming every entity file (I4); `ids: auto` and `ids: manual`. The example, the DDF and the starters each get their `fmt --all` renames; the example's severity and occurrence levels move to manual IDs; each repository its own PR |
+| E11.4 The reference index | Every place an ID is written, with its file and line, from what the parsers already record; plain-text mentions found apart; each reference attributed to the side of a merge that wrote it (R11) |
+| E11.5 `rename` | The command: each reference rewritten in place, so nothing else in a file changes; `--check`; R1, R5, R8 and R9; the duplicate-ID message (R10) and the merged case (R11); refusals and exit codes |
+| E11.6 Close-out | Acceptance on the example: a rename (`validate` clean, `diff` shows one entity renamed, EVD-0002 still stale) and a duplicate from two branches fixed both ways; docs; release |
+
 ## Later epics (outline)
 
 Detailed task breakdowns are written when the preceding epic closes. Proposed
@@ -2485,15 +2557,21 @@ order after Epic 2, with the reason it comes where it does:
    documents (query blocks, query fields, counts, templates) and rules;
    a change in coverage between refs is `diff`'s.
 8. **`diff`** — Epic 9, detailed above (closed 2026-11-19).
-9. **History in rules** — Epic 10, detailed above (agreed 2026-11-20). Before `sign` and
+9. **History in rules** — Epic 10, detailed above (closed 2026-11-30). Before `sign` and
    `release tag`, whose rules (REQ-0115, REQ-0051) are built on it.
-10. **`rename`** — ID rewrite across links, wikilinks, tagged references,
+10. **`rename`** — Epic 11, with identity, detailed above (revised 2026-12-18). ID rewrite across links, wikilinks, tagged references,
    query filters and query fields.
 11. **`verify artifact`** — against the E1.14 manifest; includes deciding how
    the manifest itself is signed.
 12. **`sign` / `sign verify`** — ledger format, then certificate provider, then
    OIDC device flow; signatures become queryable facts, and the Signature
    Presence rules removed in E2.1 return as queries.
+   *Discussed 2026-12-02:* a signature binds the entity's identity, its
+   fingerprint with links resolved to identities (I6) and the commit;
+   the ledger is hash-chained, each entry naming the hash of the one
+   before and signed by its author, so an edited or deleted entry breaks
+   the chain; whether an outside witness, such as an RFC 3161 timestamp,
+   records its latest hash is decided there.
 13. **`component add/update/remove`** — submodules and composed-graph
    validation.
 14. **`release tag`** — gate plus bill-of-materials; released content becomes
