@@ -7,7 +7,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"go.yaml.in/yaml/v4"
 
@@ -18,10 +21,26 @@ import (
 const ComponentFile = ".component"
 
 // Component is the metadata in .component: the code used for cross-repo
-// addressing and the human-readable name.
+// addressing, the human-readable name, and the folders Provenance ignores.
 type Component struct {
 	Code string `yaml:"code"`
 	Name string `yaml:"name"`
+	// Ignore are folders Provenance does not read (DES-0005): no entity
+	// is found in them, so nothing validates, exports, formats or diffs
+	// their files, and history leaves their changes out. Slash-separated
+	// and relative to the repository root, cleaned: "drafts/" is "drafts".
+	Ignore []string `yaml:"ignore"`
+}
+
+// Ignored reports whether p, slash-separated and relative to the
+// repository root, is an ignored folder or inside one.
+func (c Component) Ignored(p string) bool {
+	for _, dir := range c.Ignore {
+		if p == dir || strings.HasPrefix(p, dir+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // Repo is a provenance repository.
@@ -47,18 +66,23 @@ func (r *Repo) Files() fs.FS {
 // FromFS is the repository at root whose files are read from fsys, such
 // as a commit's tree; its .component is fsys's.
 func FromFS(root string, fsys fs.FS) (*Repo, error) {
-	data, err := fs.ReadFile(fsys, ComponentFile)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("no %s file: not a Provenance repository there", ComponentFile)
-	}
-	if err != nil {
-		return nil, err
-	}
-	c, err := parseComponent(data)
+	c, err := ReadComponent(fsys)
 	if err != nil {
 		return nil, err
 	}
 	return &Repo{Root: root, Component: c, FS: fsys}, nil
+}
+
+// ReadComponent reads the .component at the root of fsys.
+func ReadComponent(fsys fs.FS) (Component, error) {
+	data, err := fs.ReadFile(fsys, ComponentFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Component{}, fmt.Errorf("no %s file: not a Provenance repository there", ComponentFile)
+	}
+	if err != nil {
+		return Component{}, err
+	}
+	return parseComponent(data)
 }
 
 // ErrNotFound is returned when no .component exists in the start directory or
@@ -132,5 +156,50 @@ func parseComponent(data []byte) (Component, error) {
 	if c.Name == "" {
 		return c, fmt.Errorf("%s: no name: give the component's name, such as name: Neurostimulator", ComponentFile)
 	}
+	ignore, err := cleanIgnore(c.Ignore)
+	if err != nil {
+		line := 0
+		if len(doc.Content) > 0 {
+			line = keyLine(doc.Content[0], "ignore")
+		}
+		if line > 0 {
+			return c, fmt.Errorf("%s:%d: %w", ComponentFile, line, err)
+		}
+		return c, fmt.Errorf("%s: %w", ComponentFile, err)
+	}
+	c.Ignore = ignore
 	return c, nil
+}
+
+// cleanIgnore cleans and sorts ignore's folders: each a folder inside the
+// repository, written relative to its root with slashes.
+func cleanIgnore(ignore []string) ([]string, error) {
+	var out []string
+	for _, dir := range ignore {
+		clean := path.Clean(strings.TrimSpace(dir))
+		switch {
+		case strings.TrimSpace(dir) == "" || clean == ".":
+			return nil, fmt.Errorf("ignore: an empty folder: give each folder's path from the repository root, such as drafts")
+		case strings.Contains(dir, `\`):
+			return nil, fmt.Errorf("ignore: %q: write the folder's path with forward slashes", dir)
+		case path.IsAbs(clean) || filepath.IsAbs(dir) || clean == ".." || strings.HasPrefix(clean, "../"):
+			return nil, fmt.Errorf("ignore: %q is not inside the repository: give the folder's path from the repository root, such as drafts", dir)
+		}
+		out = append(out, clean)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+// keyLine is the file line of key in mapping node m, or 0.
+func keyLine(m *yaml.Node, key string) int {
+	if m.Kind != yaml.MappingNode {
+		return 0
+	}
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i].Line
+		}
+	}
+	return 0
 }

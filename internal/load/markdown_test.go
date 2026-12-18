@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/dynamatt/provenance/internal/entity"
+	"github.com/dynamatt/provenance/internal/repo"
 )
 
 func entityFile(id, typ string) string {
@@ -53,7 +54,7 @@ func TestMarkdownWalk(t *testing.T) {
 	if got := strings.Join(slices.Sorted(slices.Values(ids)), " "); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
-	if got := strings.Join(newContent(l.Files, nil).files, " "); got != "DOC/templates/DOC-0001.md REQ/REQ-0001.md REQ/REQ-0002.md USR/deep/USR-0001.MD lib/REQ-0003.md" {
+	if got := strings.Join(newContent(l.Files, nil, repo.Component{}).files, " "); got != "DOC/templates/DOC-0001.md REQ/REQ-0001.md REQ/REQ-0002.md USR/deep/USR-0001.MD lib/REQ-0003.md" {
 		t.Errorf("files %s", got)
 	}
 }

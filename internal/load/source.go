@@ -8,6 +8,7 @@ import (
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/problem"
+	"github.com/dynamatt/provenance/internal/repo"
 	"github.com/dynamatt/provenance/internal/schema"
 )
 
@@ -54,14 +55,19 @@ func sources(s *schema.Schema) []Source {
 var testSources []Source
 
 // content is history.Content from the sources and the files they read.
+// A file in a folder the component ignores holds no entities.
 type content struct {
-	files   []string
-	sources []Source
+	files     []string
+	sources   []Source
+	component repo.Component
 }
 
 func (c *content) Files() ([]string, error) { return c.files, nil }
 
 func (c *content) Entities(path string, data func() ([]byte, error)) ([]history.FileEntity, error) {
+	if c.component.Ignored(path) {
+		return nil, nil
+	}
 	for _, src := range c.sources {
 		if entities, ok, err := src.Entities(path, data); ok || err != nil {
 			return entities, err
@@ -73,10 +79,10 @@ func (c *content) Entities(path string, data func() ([]byte, error)) ([]history.
 var _ history.Content = (*content)(nil)
 
 // newContent sorts and de-duplicates files.
-func newContent(files []string, srcs []Source) *content {
+func newContent(files []string, srcs []Source, c repo.Component) *content {
 	files = slices.Clone(files)
 	slices.Sort(files)
-	return &content{files: slices.Compact(files), sources: srcs}
+	return &content{files: slices.Compact(files), sources: srcs, component: c}
 }
 
 // UseTestSource adds src to the sources of every load until the test ends,

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -82,7 +83,7 @@ func compareAt(t *testing.T, dir, commit string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if at.Commit != commit || at.Repo.Component != wt.Repo.Component {
+	if at.Commit != commit || !reflect.DeepEqual(at.Repo.Component, wt.Repo.Component) {
 		t.Errorf("commit %q, component %+v; want %q, %+v", at.Commit, at.Repo.Component, commit, wt.Repo.Component)
 	}
 	equal(t, "entities", summary(wt), summary(at))
