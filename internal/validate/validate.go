@@ -104,6 +104,13 @@ func Run(rp *repo.Repo, exporters *export.Registry) (*Report, error) {
 	}
 	r.history = res.History
 	r.loadProblems(res)
+	changed, err := res.IdentityChanged()
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range changed {
+		r.add(violation(p))
+	}
 	if res.SchemaBroken {
 		if r.RulesSkipped, err = r.skipRules(root, "the schema has errors"); err != nil {
 			return nil, err

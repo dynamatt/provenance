@@ -9,7 +9,7 @@ problems loading {{.Name}}, compared as far as it loaded:
 {{- range .Files}}
 {{.Path}}  {{.Op}}{{end}}
 {{- range .Entities}}
-{{.ID}}  {{.Type}}  {{if eq .Op "retyped"}}retyped from {{.OldType}}{{else}}{{.Op}}{{if .Derived}} (derived){{end}}{{end}}{{if and .Title (ne .Op "changed")}}  {{.Title}}{{end}}
+{{.ID}}  {{.Type}}  {{if eq .Op "retyped"}}retyped from {{.OldType}}{{if .OldID}}, renamed from {{.OldID}}{{end}}{{else if eq .Op "renamed"}}renamed from {{.OldID}}{{else}}{{.Op}}{{if .Derived}} (derived){{end}}{{end}}{{if and .Title (ne .Op "changed") (ne .Op "renamed")}}  {{.Title}}{{end}}
 {{- range .Fields}}{{template "field" (at "  " .)}}{{end}}{{end}}
 {{- if .Rendered}}{{range .Pages}}{{if eq .Op "page"}}
 {{.Name}}  page changed by another change{{end}}{{end}}{{else if .NotRendered}}

@@ -34,7 +34,7 @@ type Page struct {
 	Type     string
 	TypePage bool
 	Title    string
-	// Op is the entity's: added, removed, changed or retyped; PageOnly for
+	// Op is the entity's: added, removed, changed, renamed or retyped; PageOnly for
 	// a page whose entity, or type page, changed only through what it
 	// shows.
 	Op Op
@@ -68,8 +68,13 @@ func (d *Diff) Render() error {
 	}
 	d.Style = htmltemplate.CSS(newSite["style.css"])
 	changes := map[string]*Entity{}
+	// A renamed entity's page is compared with its page under its old ID.
+	renamedFrom, renamedTo := map[string]string{}, map[string]bool{}
 	for _, e := range d.Entities {
 		changes[e.ID] = e
+		if e.OldID != "" {
+			renamedFrom[e.ID], renamedTo[e.OldID] = e.OldID, true
+		}
 	}
 	types := map[string]string{}
 	for _, s := range []*Side{d.Old, d.New} {
@@ -99,9 +104,15 @@ func (d *Diff) Render() error {
 	oldImages, newImages := images0(d.Old), images0(d.New)
 	for _, name := range names {
 		key := "entities/" + name + ".html"
-		ob, nb := oldSite[key], newSite[key]
+		oldKey := key
+		if from, ok := renamedFrom[name]; ok {
+			oldKey = "entities/" + from + ".html"
+		} else if renamedTo[name] && changes[name] == nil {
+			continue // compared under its new ID
+		}
+		ob, nb := oldSite[oldKey], newSite[key]
 		// A page's bytes are dropped once compared.
-		delete(oldSite, key)
+		delete(oldSite, oldKey)
 		delete(newSite, key)
 		p := page(name)
 		if d.scope != nil && (p.TypePage || !d.scope[name]) {

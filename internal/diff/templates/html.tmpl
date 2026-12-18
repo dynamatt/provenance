@@ -30,7 +30,7 @@ table.pd-list th, table.pd-list td { border: 1px solid var(--pd-rule); padding: 
 table.pd-list thead th { background: #e6f1f3; }
 table.pd-list tr.pd-derived td { background: #faf8fd; }
 .pd-chip { display: inline-block; font: 600 11px/1 system-ui, sans-serif; padding: 4px 7px; border-radius: 10px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
-.pd-chip-changed, .pd-chip-retyped { background: #fff1c9; color: #7a5600; }
+.pd-chip-changed, .pd-chip-retyped, .pd-chip-renamed { background: #fff1c9; color: #7a5600; }
 .pd-chip-added { background: #dcf3e1; color: #1d6b33; }
 .pd-chip-removed { background: #fbe0dc; color: #9c2f1f; }
 .pd-chip-page, .pd-chip-derived { background: #ece4f7; color: #5b3f8f; }
@@ -100,7 +100,7 @@ details.pd-whole > summary { cursor: pointer; font: 14px system-ui, sans-serif; 
 {{- range .Entities}}
 <tr{{if .Derived}} class="pd-derived"{{end}}><td>{{if hasPage $ .ID}}<a href="#pd-page-{{.ID}}">{{.ID}}</a>{{else}}{{.ID}}{{end}}</td><td>{{.Type}}</td>
 <td><span class="pd-chip pd-chip-{{if .Derived}}derived{{else}}{{.Op}}{{end}}">{{if .Derived}}derived{{else}}{{.Op}}{{end}}</span></td>
-<td>{{if eq .Op "retyped"}}was {{.OldType}}{{if .Fields}}<br>{{end}}{{end}}{{if or (eq .Op "added") (eq .Op "removed")}}{{.Title}}{{end}}
+<td>{{if .OldID}}was <code>{{.OldID}}</code>{{if or .Fields (eq .Op "retyped")}}<br>{{end}}{{end}}{{if eq .Op "retyped"}}was {{.OldType}}{{if .Fields}}<br>{{end}}{{end}}{{if or (eq .Op "added") (eq .Op "removed")}}{{.Title}}{{end}}
 {{- range .Fields}}<div class="pd-field">{{template "field" .}}</div>{{end}}</td></tr>{{end}}
 {{- range .Pages}}{{if eq .Op "page"}}
 <tr class="pd-derived"><td><a href="#pd-page-{{.Name}}">{{.Name}}</a></td><td>{{.Type}}</td><td><span class="pd-chip pd-chip-page">page only</span></td><td>Unchanged itself; its page shows what changed.</td></tr>{{end}}{{end}}

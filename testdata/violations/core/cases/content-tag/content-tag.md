@@ -5,9 +5,9 @@ title: A tag that cannot be referred to
 rule: content/tag
 severity: error
 examples:
-  - file: core/cases/content-tag/violation.md
+  - file: core/cases/content-tag/content-tag-violation.md
     expect: violation
-  - file: core/cases/content-tag/clean.md
+  - file: core/cases/content-tag/content-tag-clean.md
     expect: clean
 ---
 A tag (`{#tag}`) used twice in one entity, also as a caption id; not

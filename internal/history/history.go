@@ -65,6 +65,10 @@ func InRepository(dir string) bool {
 // without commits is ErrNoCommits: there is no HEAD to describe. Close it
 // when done.
 func Open(root string) (*Repo, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
 	work, gitDir, err := findGit(root)
 	if err != nil {
 		return nil, err

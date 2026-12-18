@@ -204,6 +204,7 @@ func (r *Result) read(fsys fs.FS, srcs []Source, skip []string, c repo.Component
 		r.Problems = append(r.Problems, duplicates(across[id])...)
 	}
 	slices.SortFunc(r.Parsed, func(a, b *entity.Entity) int { return strings.Compare(a.ID, b.ID) })
+	r.Problems = append(r.Problems, duplicateIdentities(r.Parsed)...)
 	r.content = newContent(files, srcs, c)
 	return nil
 }

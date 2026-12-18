@@ -5,9 +5,9 @@ title: A caption that cannot be placed
 rule: content/caption
 severity: error
 examples:
-  - file: core/cases/content-caption/violation.md
+  - file: core/cases/content-caption/content-caption-violation.md
     expect: violation
-  - file: core/cases/content-caption/clean.md
+  - file: core/cases/content-caption/content-caption-clean.md
     expect: clean
 ---
 Misplaced, malformed, or an id used twice on one page. A `[[#id]]` to no

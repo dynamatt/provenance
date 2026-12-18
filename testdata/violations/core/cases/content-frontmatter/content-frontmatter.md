@@ -11,7 +11,7 @@ examples:
     expect: violation
   - file: core/cases/content-frontmatter/violation-csv-type.md
     expect: violation
-  - file: core/cases/content-frontmatter/clean.md
+  - file: core/cases/content-frontmatter/content-frontmatter-clean.md
     expect: clean
 ---
 A file whose frontmatter is not YAML, or has an `id` but no `type`, is not read as an entity.
