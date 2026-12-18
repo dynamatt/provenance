@@ -30,6 +30,7 @@ var wantCommands = []string{
 	"export",
 	"fmt",
 	"init",
+	"new",
 	"plugin",
 	"release",
 	"release tag",
