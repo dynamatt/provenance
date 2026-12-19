@@ -102,6 +102,10 @@
 - [x] E11.4 The reference index
 - [x] E11.5 `rename`
 - [x] E11.6 Epic close-out
+- [x] E12.1 Design
+- [x] E12.2 Signed manifest
+- [x] E12.3 `verify artifact`
+- [x] E12.4 Epic close-out
 
 ## Shape of the plan
 
@@ -2548,6 +2552,42 @@ yet). Comments and prose also name IDs, some of them the DDF's.
 | E11.5 `rename` | The command: each reference rewritten in place, so nothing else in a file changes; `--check`; R1, R5, R8 and R9; the duplicate-ID message (R10) and the merged case (R11); refusals and exit codes |
 | E11.6 Close-out | Acceptance on the example: a rename (`validate` clean, `diff` shows one entity renamed, EVD-0002 still stale) and a duplicate from two branches fixed both ways; docs; release |
 
+## Epic 12 — `verify artifact`
+
+> **Status: closed 2026-12-18**, in one pull request per repository.
+> Proposed and agreed with Matt 2026-12-18 (A1–A7). The release key is
+> made by Matt, with `tools/releasekey`, before the next release: until
+> the secret is set and its public key is built in, the publish job
+> stops at signing.
+
+**Goal:** anyone holding a Provenance binary can show it is a release's,
+untouched, with the binary itself (`provenance verify artifact`) or with
+nothing of Provenance's (`sha256sum -c`, `minisign -V`, `gh attestation
+verify`). The binary's hash is its validation identity (REQ-0063), so a
+user validating it needs to trust the manifest the hash is checked
+against, not only the hash.
+
+**Decisions** (Matt, 2026-12-18)
+
+| # | Decision |
+| --- | --- |
+| A1 | The manifest and its signature are downloaded from the release by default; `--manifest` (and `--signature`) for a machine with no network. |
+| A2 | ed25519 in minisign's format, `SHA256SUMS.minisig`, its trusted comment naming the release; plus a GitHub build provenance attestation for each binary and the manifest. |
+| A3 | Trusted keys: the release keys built into the binary, or the one `--key` gives, for an auditor who holds it apart. |
+| A4 | The private key is the secret `RELEASE_SIGNING_KEY` in a protected `release` environment that only the publish job enters. Every build signs with a throwaway key and checks it. |
+| A5 | A development build has no release: it fails (exit 1) unless `--manifest` is given. |
+| A6 | Exit 0 the file is the release's; 1 it isn't, or can't be shown to be; 2 a tool or usage error, no network among them. `--json`. |
+| A7 | Release keys are the same ed25519 family `sign` will use, but they are not people's keys and sign no records. |
+
+**Tasks**
+
+| Task | What |
+| --- | --- |
+| E12.1 Design | DES-0025 with A1–A7; REQ-0144 (the manifest is signed); ASA-0016 assuring it with REQ-0063 and REQ-0067; DES-0019's row |
+| E12.2 Signed manifest | `internal/artifact`: minisign keys and signatures, the manifest, the built-in keys; `tools/releasekey` and `tools/signmanifest`; the release workflow signs, checks and attests |
+| E12.3 `verify artifact` | The command: defaults, overrides, the failures and exit codes, `--json`; unit tests against minisign's own vectors and a test server |
+| E12.4 Close-out | Acceptance with a throwaway key; CLAUDE.md; the website's page on checking a binary and the CLI reference |
+
 ## Later epics (outline)
 
 Detailed task breakdowns are written when the preceding epic closes. Proposed
@@ -2568,8 +2608,7 @@ order after Epic 2, with the reason it comes where it does:
    `release tag`, whose rules (REQ-0115, REQ-0051) are built on it.
 10. **`rename`** — Epic 11, with identity, detailed above (closed 2026-12-18). ID rewrite across links, wikilinks, tagged references,
    query filters and query fields.
-11. **`verify artifact`** — against the E1.14 manifest; includes deciding how
-   the manifest itself is signed.
+11. **`verify artifact`** — Epic 12, detailed above (closed 2026-12-18).
 12. **`sign` / `sign verify`** — ledger format, then certificate provider, then
    OIDC device flow; signatures become queryable facts, and the Signature
    Presence rules removed in E2.1 return as queries.

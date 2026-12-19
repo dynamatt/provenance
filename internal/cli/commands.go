@@ -393,15 +393,30 @@ func newVerifyCmd() *cobra.Command {
 		Use:   "artifact",
 		Short: "Check a binary against the published release manifest",
 		Long: `Hash a binary's raw bytes — this binary if --path is not given, or any file, such as an
-independently rebuilt candidate — and check it against the published release manifest.
-The file being checked is only read, never executed.
+independently rebuilt candidate — and check it against its release's manifest,
+SHA256SUMS, whose signature is checked first. The file being checked is only read,
+never executed, and sha256sum -c and minisign -V repeat the check.
 
-Exit codes: 0 hash matches, 1 mismatch, 2 tool or usage error.`,
-		Args:        noArgs,
-		Annotations: notImplementedYet,
-		RunE:        notImplemented,
+The manifest and its signature, SHA256SUMS.minisig, are downloaded from the release
+this binary is (--release names another). With no network, give them with --manifest
+(the signature is read beside it, or from --signature).
+
+The signature must be by a release key built into this binary, or by the key --key
+gives, a minisign public key or the file holding one. An auditor who doesn't trust
+the binary passes the key published on the website and in the source repository.
+
+Exit codes: 0 hash listed in a correctly signed manifest; 1 not listed, a bad,
+missing or untrusted signature, a manifest of another release, or a development
+build; 2 tool or usage error, such as a download that failed.`,
+		Args: noArgs,
+		RunE: runVerifyArtifact,
 	}
 	artifact.Flags().String("path", "", "`file` to check instead of the running binary")
+	artifact.Flags().String("release", "", "the release `version` to check against (default: this binary's)")
+	artifact.Flags().String("manifest", "", "a release's SHA256SUMS `file`, instead of downloading it")
+	artifact.Flags().String("signature", "", "with --manifest, its signature `file` (default: the manifest's path with .minisig)")
+	artifact.Flags().String("key", "", "the release `key` to trust instead of those built in: a minisign public key, or its file")
+	artifact.Flags().Bool("json", false, "emit machine-readable JSON")
 	content := &cobra.Command{
 		Use:   "content",
 		Short: "Compute the whole-repository content hash",
