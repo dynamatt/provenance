@@ -10,3 +10,8 @@ The public halves of the keys that sign a release's `SHA256SUMS`
 prints the secret half once, for the release workflow's
 `RELEASE_SIGNING_KEY` secret. A retired key stays here, so the releases it
 signed still verify.
+
+A new key is also published on the website's *Verifying a binary* page
+(`provenance-website`, `content/docs/concepts/verifying-a-binary.md`), in
+the same pull request's epic, so the two copies can be checked against
+each other.
