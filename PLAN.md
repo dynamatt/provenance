@@ -115,8 +115,9 @@
 - [ ] E13.7 Commits in rules
 - [ ] E13.8 Signed commits
 - [ ] E13.9 GPG commit signatures
-- [ ] E13.10 Signatures as facts; the example signed
-- [ ] E13.11 Epic close-out
+- [ ] E13.10 Approved configuration
+- [ ] E13.11 Signatures as facts; the example signed
+- [ ] E13.12 Epic close-out
 
 ## Shape of the plan
 
@@ -2610,7 +2611,7 @@ against, not only the hash.
 > the project's own (K2), which closes O1; the approval key's file (K4);
 > what deleting a signature does (S9); rules that read commits (K5); and
 > approvals checked from content and the ledger alone, never from commits
-> (S1, R1).
+> (S1, R1). The schema and rules are approved too (S11).
 
 **Goal:** Part 11 electronic signatures kept as plain files in the
 repository: `provenance sign REQ-0005 --meaning approved --role qa`
@@ -2630,11 +2631,12 @@ sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
       proof: the signer's signature + an RFC 3161 timestamp
 ```
 
-**Decisions** (Matt, 2026-12-19; S1, S4, S8, S9, R1, G1, G2, K1–K5, C1 and O1 revised or added 2026-12-25)
+**Decisions** (Matt, 2026-12-19; S1, S4, S8, S9, R1, G1, G2, K1–K5, C1 and O1 revised, and S11 added, 2026-12-25)
 
 No entity type is built in (REQ-0002), and a check a project's rule can make
 is a rule (REQ-0036). Built in is what a rule can't do: the ledger, checking
-signatures and timestamps, and who counts as a signer.
+signatures and timestamps, who counts as a signer, and that the rules
+themselves are approved.
 
 | # | Decision |
 | --- | --- |
@@ -2648,9 +2650,10 @@ signatures and timestamps, and who counts as a signer.
 | S8 | `signatures` is a built-in field: one row per current, verified signature (signer, date, meaning, role, commit). `commit` is what the entry recorded, for a reader: after a squash it may name a commit no longer there, so rules compare a signature's date. The example's `approvals` become `signatures` (H10). |
 | S9 | A signature is withdrawn by a new entry, never by deleting one. Deleting an entry that a later one names is reported (`prev`). Deleting the newest isn't, and that is accepted: a deleted approval returns the entity to draft, and git's history still shows the deletion. *Known limit:* deleting the newest entry when it is a withdrawal makes the approval it withdrew count again, and when it approved taking a role or a key from a signer, gives it back. |
 | S10 | `validate` checks every entry; `sign verify` reports each (0 all valid, 1 a failure, 2 a tool error; `--json`). |
+| S11 | **The project's configuration is approved like an entity.** The schema and rules decide what a signature means, so an edit to the `status` formula could make unapproved entities look approved. The configuration is one thing to sign: `.component`, `schema/`, `rules/` and `templates/`, with one fingerprint over their paths and contents (DES-0022's form), so a file edited, added or deleted leaves it unapproved. It is approved with the role and meaning that approve a signer (S4's `approved_by`): whoever decides whose signatures count decides what they mean. **`validate` reports a configuration that isn't approved, once the project has a ledger.** This one check is built in, because a rule can't protect itself: whoever edits the rules could delete it. Which role and meaning count comes from the ledger, never from the edited files: the founding entry records `approved_by`, and each entry approving a configuration records it anew for the next. So nobody can name their own role in the schema and then approve that edit. *Matt, 2026-12-25, that the epic covers this; how is proposed.* *Known limits:* someone who holds the approving role can approve a bad change; deleting the newest approval and restoring the files it replaced isn't reported (S9); and deleting the whole ledger, or replacing it with one founded by another key, looks like a new project, which nothing inside the repository can disprove. So `validate` and the exported site name the founding entry, for a reader to compare with a copy kept elsewhere, and the workflow that runs `validate` is the organisation's to protect (C1). |
 | R1 | An entry records the role signed as; it counts only if the signer held that role when they signed, which the ledger alone answers: an entry that approves a signer's entity also records the keys and roles it approves, so they are covered by the approver's signature, and a signer's keys and roles at any time are those of the newest such entry timestamped before it. A later change of role or key leaves earlier signatures counting, and an edit to a signer's entity has no effect until it is approved. The fingerprint of the signer's entity would not be enough: after a squash, no new clone holds the version it names. *Revised 2026-12-25, replacing the role held at the signing commit; how the ledger answers it is proposed, for Matt.* Formulas and rules can count distinct signers, so one person with two roles can't satisfy both. |
 | G1 | A key belongs to one signer and one use, ever: one recorded for two signers, or as both a commit key and an approval key, anywhere in the ledger, is an error (§11.100(a)). |
-| G2 | A signer's keys and roles count only once their entity is signed with the role and meaning the signer type's `approved_by` names (S4), by a signer who holds that role (§11.100(b)). A signature on it in any other role or meaning approves nothing, so a signer without that role, such as an automated agent, can't approve another. The ledger's first entry is a founding entry, signed by the first signer in that role. *`approved_by`, and keys named by use, are proposed 2026-12-25, for Matt.* |
+| G2 | A signer's keys and roles count only once their entity is signed with the role and meaning the signer type's `approved_by` names (S4), by a signer who holds that role (§11.100(b)). A signature on it in any other role or meaning approves nothing, so a signer without that role, such as an automated agent, can't approve another. The ledger's first entry is a founding entry, signed by the first signer in that role, and records `approved_by` for what follows; after it, only an approved configuration changes it (S11). *`approved_by`, and keys named by use, are proposed 2026-12-25, for Matt.* |
 | G3 | A key is revoked on its signer's entity; signatures timestamped after its revocation don't count (§11.300(c)). |
 | K1 | Two keys per person: one that signs their commits (SSH, or GPG from E13.9), and a passphrase key that signs their approvals, which `sign` asks for every time. Each counts only for its own use: a commit key can't sign an approval, nor an approval key a commit (S4). That either key has a passphrase is the organisation's procedure (§11.300); Provenance doesn't try to prove it. Hardware keys, which could prove it, are left for later. |
 | K2 | **Every commit is signed with a key on an approved signer record: a project's rule, not a built-in check.** The rule reports each commit with no `signer` (K5), and the starter ships it; a project sets its severity, narrows it or deletes it like any other. It is one rule for every commit: nothing in it depends on who or what made the commit, on whether it is a merge, or on the git host. An automated agent (a Claude Code session, a bot), or a git host that signs the merges made on its website, passes by having a signer record like anyone else's, with a role that approves nothing. What is verified is the signer; a commit's author name stays a claim, as its date is (DES-0058). A host's signature shows that the host made the merge, not who asked for it. *Revised 2026-12-25, Matt, replacing the author's own key, the exception for a host key on merge commits, and the report of one-parent commits the host signed. That it is a project's rule is proposed, for Matt.* |
@@ -2658,13 +2661,13 @@ signatures and timestamps, and who counts as a signer.
 | K4 | The approval key is a file locked with its passphrase, on the signer's own computer and never in the repository. A forgotten passphrase can't be recovered: the key is revoked and a new one registered, and what it signed before still counts (G3). Signing by login (OIDC) isn't in this epic. |
 | K5 | **A project's rules can read its commits.** Rules already read `changes` (DES-0058): the commit, date, author's name, subject and fields of each change to an entity. That leaves out the author's email, the committer, the signer, the parents and the full message; commits that touch no entity, such as one to a rule; and, on a merged branch, every commit but the newest that changed the entity. A query on commits adds these, building on `changes` and using its names for the same facts, so a project can write K2, and detect what K2 lets through: a commit whose author isn't its signer, a squash made by a git host (one parent, signed by a signer with the role the project gives its host), or a message without the structure it asks for, such as a line naming the model an AI used. Provenance supplies the facts and the project writes the rules; none is built in, and nothing depends on the git host. *Known limits:* a squash made locally is an ordinary commit and can't be told apart (DES-0058). A host makes its squash after the pull request's checks have passed, so a rule first reports it on `main`, and goes on reporting it, since only rewriting history removes it; turning squash merges off at the host prevents it (C1). *Matt, 2026-12-25.* |
 | O1 | *Closed 2026-12-25, Matt:* commits made by an automated agent follow the same rule as everyone's (K2). |
-| C1 | What a regulation asks of the organisation rather than the tool (access to the git host, how pull requests are merged, since a squash keeps none of the branch's signed commits, the signature policy, the certification to FDA, the identity provider's monitoring) is listed on a website page, with templates. |
+| C1 | What a regulation asks of the organisation rather than the tool (access to the git host, how pull requests are merged, since a squash keeps none of the branch's signed commits, who can change the workflow that runs `validate`, a copy of the founding entry's hash kept outside the repository, the signature policy, the certification to FDA, the identity provider's monitoring) is listed on a website page, with templates. |
 
 **Tasks**
 
 | Task | What |
 | --- | --- |
-| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for R1, G1–G3, K5 and the export's manifestation; which version of a signer record a commit is checked against, so the commits that add the first signer and each new one can pass, and what revoking a key does to commits, whose dates are claims; the approval key file's place and format (K4); the points and the parallel-branch cases below; the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
+| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for S11 (with REQ-0034), R1, G1–G3, K5 and the export's manifestation; which version of a signer record a commit is checked against, so the commits that add the first signer and each new one can pass, and what revoking a key does to commits, whose dates are claims; the approval key file's place and format (K4); the points and the parallel-branch cases below; the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
 | E13.2 Fingerprint | The canonical typed form, links resolved to identities, calculated fields left out, documents' query results |
 | E13.3 Filtered rows in formulas | `signatures[meaning = "approved", role = "qa"]` in a formula, and counting distinct values, so `status` can be calculated |
 | E13.4 Signers and keys | The signer type's mark in the schema (S4); key generation, into a locked file (K4); G1–G3 |
@@ -2673,8 +2676,9 @@ signatures and timestamps, and who counts as a signer.
 | E13.7 Commits in rules | K5: a query on commits, those since K3's start, built on the history `changes` reads and naming `commit`, `date`, `author` and `subject` as it does, with the author's email, committer, number of parents and whole message besides; an operator that tests text against a pattern; a violation that names a commit instead of a file, in every report format |
 | E13.8 Signed commits | A commit's `signer`, a link to the signer's entity: its SSH signature (SSHSIG) checked against signers' commit keys, blank when it has none that counts; K2's rule |
 | E13.9 GPG commit signatures | `signer` for commits signed with GPG (OpenPGP) keys. GitHub signs the merges made on its website with one, so K2's rule reports them until this is built |
-| E13.10 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers and its signed history; its own commit rules (K5): K2's, an author who isn't the signer, a host's squash and a message's structure; signatures on the exported pages; the starter's signer type and K2's rule |
-| E13.11 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
+| E13.10 Approved configuration | S11: signing the configuration; `validate`'s check of it; `approved_by` carried by the ledger; the founding entry named by `validate` and the exported site; each way round it tried, with the limits as tests too |
+| E13.11 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers, its approved configuration and its signed history; its own commit rules (K5): K2's, an author who isn't the signer, a host's squash and a message's structure; signatures on the exported pages; the starter's signer type and K2's rule |
+| E13.12 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
 
 **Points for E13.1 to settle** (2026-12-25)
 
@@ -2683,6 +2687,15 @@ signatures and timestamps, and who counts as a signer.
   entity records, byte by byte; two entries with the same timestamp; and
   whether revoking a key (G3) needs more than approving the signer's entity
   without it, such as a date before the approval.
+- **Schema changes and existing approvals.** An entity's fingerprint covers its
+  values, not the schema's. A new optional field, a new rule or a new formula
+  leaves approvals counting: the configuration's own approval answers for what
+  the values mean. A change to how an entity's values are read, such as a
+  field's type or a field becoming calculated, changes the fingerprint, and
+  those entities are signed again. The design says which changes do.
+- **Starting.** A new project has no ledger, so nothing asks for approval and it
+  validates clean. The founding entry starts it: the first signer then approves
+  the configuration, which is reported until they do.
 - **Withdrawals** name the exact entry they cancel, so a new approval made at
   the same time on another branch stands.
 - **Images.** An image replaced under the same file name changes what a reader
@@ -2710,6 +2723,8 @@ gate has to check the merged result, since each branch can pass alone.
 | B8 | A document approved on one, an entity its query returns added on the other | No | The document is draft (S2) |
 | B9 | A signer's entity approved on one, that signer signing on the other | No | Not counted on that branch alone; counted once merged, when timestamped after the signer's approval |
 | B10 | A role taken from a signer on one, that signer signing in it afterwards on the other | No | Not counted once merged |
+| B11 | The configuration changed, in different files, and approved, on each | No | Reported until the combination is approved: nobody approved it (S11) |
+| B12 | The configuration changed and approved on one, an entity approved on the other | No | Both count, unless the change alters how the entity's values are read |
 
 A squash merge or a rebase in place of the merge gives the same outcomes.
 
