@@ -108,7 +108,6 @@ func TestStubsExitTwoWithNotImplemented(t *testing.T) {
 		{"sign", []string{"sign", "REQ-0001"}},
 		{"sign verify", []string{"sign", "verify", "REQ-0001", "--commit", "abc123", "--json"}},
 		{"sign verify", []string{"sign", "verify", "--all", "--scope", "DOC/DOC-0001.md", "--json"}},
-		{"verify artifact", []string{"verify", "artifact", "--path", "bin/provenance"}},
 	}
 	for _, tc := range cases {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {

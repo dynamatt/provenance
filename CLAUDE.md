@@ -34,9 +34,12 @@ identity, so builds must be reproducible.
 | `internal/yamlnode/` | Reading YAML nodes with file line numbers, and YAML errors at their line. |
 | `internal/history/` | Git via go-git: content hash, dirty state, first-parent log of the entities and files each commit changed, revisions, and a commit's tree as an `fs.FS` (`Tree`), and every entity's changes by value, each dated by the commit that made it (`Changes`, DES-0058). `history/historytest` builds repositories commit by commit for tests: parents, author and committer dates. |
 | `internal/export/` | The `Exporter` interface (`Export`, and `Check` for validate), the registry, `--scope`, git stamps and the output folder; `export/website/` is the website exporter and its built-in templates, type pages, for types with `pages: false` (`typepages.go`), and the numbering of headings, list items and captions and the references to them, once every page has rendered (`references.go`, DES-0034). |
+| `internal/artifact/` | `verify artifact` (DES-0025): the release manifest (`SHA256SUMS`), minisign public keys and signatures (ed25519, prehashed with BLAKE2b), the release keys built in (`keys/<key ID>.pub`), and downloading a release's manifest and signature. |
 | `internal/version/` | Version and commit, injected by `make build` through `-ldflags`. |
 | `starters/` | The starter projects `provenance init` writes (DES-0052), one folder each, embedded in the binary; its tests check each validates clean, exports, is canonical and cites a clause on every field. |
 | `tools/gendocs/` | Generates the website's CLI reference from the command tree. |
+| `tools/releasekey/` | Makes a release key pair: the public key into `internal/artifact/keys`, the secret on stdout for `gh secret set RELEASE_SIGNING_KEY --env release`. |
+| `tools/signmanifest/` | Signs `SHA256SUMS` with `RELEASE_SIGNING_KEY` for a release; the release workflow runs it. |
 | `scripts/acceptance.sh` | Acceptance steps run against the example repo. |
 | `scripts/golden-stamps.sh` | Replaces the commit and content-hash stamps in an exported site by placeholders, so the golden site doesn't change on every pin move. |
 | `testdata/example-repo.ref` | Pinned `provenance-example` commit. |
@@ -51,7 +54,7 @@ identity, so builds must be reproducible.
 | Target | What it does |
 | --- | --- |
 | `make build` | Reproducible build to `bin/provenance` (`CGO_ENABLED=0`, `-trimpath`, `-buildvcs=false`, version and commit via `-ldflags`). |
-| `make dist` | The release platforms into `dist/` with the same recipe, and their manifest `dist/SHA256SUMS` (DES-0025). The release workflow publishes it for each `v*` tag, or for a version given to its Run workflow, which tags the commit it built. |
+| `make dist` | The release platforms into `dist/` with the same recipe, and their manifest `dist/SHA256SUMS` (DES-0025). The release workflow signs the manifest (`SHA256SUMS.minisig`), attests the files and publishes them for each `v*` tag, or for a version given to its Run workflow, which tags the commit it built. |
 | `make test` | `go test ./...` |
 | `make lint` | `gofmt -l`, `go vet`, `staticcheck` (pinned as a `go.mod` tool). |
 | `make example` | Checks out `provenance-example` at the pinned SHA into `.cache/example`. |

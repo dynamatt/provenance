@@ -2,9 +2,15 @@ name: Release
 
 # Publishes a GitHub release for each v* tag (E1.14): the binaries of every
 # release platform, built by make dist with the reproducible recipe
-# (DES-0024), and their manifest SHA256SUMS (DES-0025). Each binary is first
-# run on its own platform (REQ-0135). On a pull request that changes the
-# release recipe, it builds and checks everything but publishes nothing.
+# (DES-0024), their manifest SHA256SUMS and its signature SHA256SUMS.minisig
+# (DES-0025), and a build provenance attestation for each. Each binary is
+# first run on its own platform (REQ-0135). On a pull request that changes
+# the release recipe, it builds and checks everything, signing with a
+# throwaway key, but publishes nothing.
+#
+# The manifest is signed with the release key in the release environment's
+# RELEASE_SIGNING_KEY secret, whose public half is built into the binary
+# (internal/artifact/keys); a release without it fails.
 #
 # A release starts from a pushed v* tag, or from Run workflow on a branch
 # with the version to release: the run then tags the commit it built, once
@@ -23,6 +29,9 @@ on:
       - .github/workflows/release.yml
       - Makefile
       - scripts/golden-stamps.sh
+      - internal/artifact/**
+      - tools/releasekey/**
+      - tools/signmanifest/**
 
 permissions:
   contents: read
@@ -84,6 +93,20 @@ jobs:
             cat dist/SHA256SUMS
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Every run checks the signing steps end to end with a throwaway
+      # key: sign the manifest, check the signature with the Linux binary,
+      # then drop it. The release key signs in the publish job.
+      - name: Check signing with a throwaway key
+        env:
+          VERSION: ${{ steps.dist.outputs.version }}
+        run: |
+          key=$(go run ./tools/releasekey -dir "$RUNNER_TEMP/throwaway")
+          RELEASE_SIGNING_KEY="$key" go run ./tools/signmanifest -release "$VERSION" -keys "$RUNNER_TEMP/throwaway" dist/SHA256SUMS
+          chmod +x dist/provenance-linux-amd64
+          dist/provenance-linux-amd64 verify artifact --path dist/provenance-linux-amd64 \
+            --manifest dist/SHA256SUMS --release "$VERSION" --key "$(ls "$RUNNER_TEMP"/throwaway/*.pub)"
+          rm dist/SHA256SUMS.minisig
 
       - name: Upload release files
         uses: actions/upload-artifact@v7
@@ -152,18 +175,52 @@ jobs:
           diff -r "$GITHUB_WORKSPACE/testdata/golden" "$RUNNER_TEMP/site"
 
   # A tag with a hyphen (v0.1.0-alpha) is a pre-release.
+  # It runs in the release environment, which holds RELEASE_SIGNING_KEY
+  # and can require an approval before it does.
   publish:
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     needs: [build, smoke]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
       - name: Download release files
         uses: actions/download-artifact@v8
         with:
           name: release-files
           path: dist
+
+      # Signed before anything is tagged or published, and checked by the
+      # Linux binary against the keys built into it, as a user's check runs.
+      - name: Sign the manifest
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          go run ./tools/signmanifest -release "$VERSION" dist/SHA256SUMS
+          chmod +x dist/provenance-linux-amd64
+          dist/provenance-linux-amd64 verify artifact --path dist/provenance-linux-amd64 \
+            --manifest dist/SHA256SUMS --release "$VERSION"
+
+      # GitHub's build provenance for each file: gh attestation verify
+      # checks one was built by this workflow from this repository.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/provenance-*
+            dist/SHA256SUMS
 
       # Run workflow tags the commit the build job built and checked, as an
       # annotated tag like a pushed one.
@@ -188,4 +245,4 @@ jobs:
           flags=()
           case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$VERSION" dist/* --verify-tag --title "$VERSION" "${flags[@]}" \
-            --notes "Binaries for linux/amd64, darwin/arm64 and windows/amd64, built reproducibly from \`$GITHUB_SHA\` and each run on its own platform. Check a download with \`sha256sum -c SHA256SUMS --ignore-missing\`."
+            --notes "Binaries for linux/amd64, darwin/arm64 and windows/amd64, built reproducibly from \`$GITHUB_SHA\` and each run on its own platform. Check a download with \`provenance verify artifact --path <file> --release $VERSION\`, with \`sha256sum -c SHA256SUMS --ignore-missing\` and \`minisign -Vm SHA256SUMS -P <release key>\`, or with \`gh attestation verify <file> --repo $GH_REPO\`. The release keys are in https://github.com/$GH_REPO/tree/$VERSION/internal/artifact/keys."
