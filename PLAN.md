@@ -114,8 +114,9 @@
 - [ ] E13.6 Timestamps
 - [ ] E13.7 Signed commits
 - [ ] E13.8 GPG commit signatures
-- [ ] E13.9 Signatures as facts; the example signed
-- [ ] E13.10 Epic close-out
+- [ ] E13.9 Commits in rules
+- [ ] E13.10 Signatures as facts; the example signed
+- [ ] E13.11 Epic close-out
 
 ## Shape of the plan
 
@@ -2606,8 +2607,8 @@ against, not only the hash.
 > open question (squash merges) by binding a signature to content, not
 > to a commit. **Revised with Matt 2026-12-25:** one rule for every
 > commit, whoever or whatever makes it and wherever it is hosted (K2),
-> which closes O1; the approval key's file (K4); and what deleting a
-> signature does (S9).
+> which closes O1; the approval key's file (K4); what deleting a
+> signature does (S9); and rules that read commits (K5).
 
 **Goal:** Part 11 electronic signatures kept as plain files in the
 repository: `provenance sign REQ-0005 --meaning approved --role qa`
@@ -2626,7 +2627,7 @@ sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
       proof: the signer's signature + an RFC 3161 timestamp
 ```
 
-**Decisions** (Matt, 2026-12-19; S4, S9, K1, K2, K4, C1 and O1 revised or added 2026-12-25)
+**Decisions** (Matt, 2026-12-19; S4, S9, K1, K2, K4, K5, C1 and O1 revised or added 2026-12-25)
 
 | # | Decision |
 | --- | --- |
@@ -2648,6 +2649,7 @@ sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
 | K2 | **Every commit since the start (K3) is signed with a key on an approved signer record.** One rule for every commit: nothing in it depends on who or what made the commit, on whether it is a merge, or on the git host. An automated agent (a Claude Code session, a bot), or a git host that signs the merges made on its website, passes by having a signer record like anyone else's, with a role that approves nothing. What is verified is the signer; a commit's author name stays a claim, as its date is (DES-0058). A host's signature shows that the host made the merge, not who asked for it. *Revised 2026-12-25, Matt, replacing the author's own key, the exception for a host key on merge commits, and the report of one-parent commits the host signed.* |
 | K3 | A project names the commit its signed history starts at; commits before it are reported unverified, not failed. |
 | K4 | The approval key is a file locked with its passphrase, on the signer's own computer and never in the repository. A forgotten passphrase can't be recovered: the key is revoked and a new one registered, and what it signed before still counts (G3). Signing by login (OIDC) isn't in this epic. |
+| K5 | **A project's rules can read its commits,** so it can detect what K2 lets through: a commit whose author isn't its signer, a squash made by a git host (one parent, signed by a signer with the role the project gives its host), or a message without the structure it asks for, such as a line naming the model an AI used. Provenance supplies the facts and the project writes the rules; none is built in, and nothing depends on the git host. *Known limits:* a squash made locally is an ordinary commit and can't be told apart (DES-0058). A host makes its squash after the pull request's checks have passed, so a rule first reports it on `main`, and goes on reporting it, since only rewriting history removes it; turning squash merges off at the host prevents it (C1). *Matt, 2026-12-25.* |
 | O1 | *Closed 2026-12-25, Matt:* commits made by an automated agent follow the same rule as everyone's (K2). |
 | C1 | What a regulation asks of the organisation rather than the tool (access to the git host, how pull requests are merged, since a squash keeps none of the branch's signed commits, the signature policy, the certification to FDA, the identity provider's monitoring) is listed on a website page, with templates. |
 
@@ -2655,7 +2657,7 @@ sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
 
 | Task | What |
 | --- | --- |
-| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for R1, G1–G3, K2 and the export's manifestation; which version of a signer record a commit is checked against, so the commits that add the first signer and each new one can pass, and what revoking a key does to commits, whose dates are claims; the approval key file's place and format (K4); the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
+| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for R1, G1–G3, K2, K5 and the export's manifestation; which version of a signer record a commit is checked against, so the commits that add the first signer and each new one can pass, and what revoking a key does to commits, whose dates are claims; the approval key file's place and format (K4); the points and the parallel-branch cases below; the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
 | E13.2 Fingerprint | The canonical typed form, links resolved to identities, calculated fields left out, documents' query results |
 | E13.3 Filtered rows in formulas | `signatures[meaning = "approved", role = "qa"]` in a formula, and counting distinct values, so `status` can be calculated |
 | E13.4 Signers and keys | The signer type in the schema; key generation, into a locked file (K4); G1–G3 |
@@ -2663,8 +2665,43 @@ sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
 | E13.6 Timestamps | An RFC 3161 client; checking a timestamp offline; the authority configured per project |
 | E13.7 Signed commits | K2's one rule, with SSH signatures (SSHSIG) checked against signers' keys; K3's start |
 | E13.8 GPG commit signatures | The same rule for commits signed with GPG (OpenPGP) keys. GitHub signs the merges made on its website with one, so they fail K2 until this is built |
-| E13.9 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers and its signed history; signatures on the exported pages |
-| E13.10 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
+| E13.9 Commits in rules | K5: commits as something a rule queries, those since K3's start, each with its author's name and email, committer, signer (a link to the signer's entity), number of parents and message; an operator that tests text against a pattern; a violation that names a commit instead of a file, in every report format |
+| E13.10 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers and its signed history; its own commit rules (K5), for an author who isn't the signer, a host's squash and a message's structure; signatures on the exported pages |
+| E13.11 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
+
+**Points for E13.1 to settle** (2026-12-25)
+
+- **Roles after a squash.** R1 checks the role at the signing commit, but a
+  squash merge leaves that commit out of new clones, while S1 says the
+  signature stays valid. The entry could record which version of the
+  signer's entity it was signed under.
+- **The order G2's "once" means**, when a signer is approved on one branch and
+  signs on another: the ledger's own order (`prev`), or the timestamps'.
+- **Withdrawals** name the exact entry they cancel, so a new approval made at
+  the same time on another branch stands.
+- **Images.** An image replaced under the same file name changes what a reader
+  sees but no field, so the fingerprint has to cover the content of the
+  images an entity shows.
+- **Pull request checks.** GitHub's check a temporary merge commit that GitHub
+  makes and signs, with a message of its own: say what K2 and a project's
+  commit rules make of it, or which commit CI should check.
+
+**Changes and approvals on parallel branches, merged.** Each entry is its own
+file, so entries never conflict, and an approval counts when the merged
+content is what was approved. Git's behaviour in B1–B7 was tried on 2026-12-25
+with stand-in files; the outcomes are what the design must give, each a test. The
+gate has to check the merged result, since each branch can pass alone.
+
+| # | On the two branches | Git conflict | Outcome |
+| --- | --- | --- | --- |
+| B1 | Different entities, each changed and approved | No | Both approvals count |
+| B2 | One entity, the same content, approved on both | No | Both count; one signer twice is one distinct signer (R1) |
+| B3 | Approved on one, edited on the other | No | Draft |
+| B4 | Different fields edited, and approved, on each | No, unless the lines are close together | Draft: nobody approved the combination |
+| B5 | The same line edited differently, and approved, on each | Yes, in the entity's file | Resolved to exactly one side's content, that side's approval counts; otherwise draft |
+| B6 | Two entries that follow the same earlier one | No | Both count, and the next entry's `prev` names both |
+| B7 | An approval withdrawn on one, a new approval on the other | No | The new approval counts, the withdrawn one doesn't |
+| B8 | A document approved on one, an entity its query returns added on the other | No | The document is draft (S2) |
 
 ## Later epics (outline)
 
@@ -2688,24 +2725,19 @@ order after Epic 2, with the reason it comes where it does:
    query filters and query fields.
 11. **`verify artifact`** — Epic 12, detailed above (closed 2026-12-18).
 12. **Signatures and signed commits** — Epic 13, detailed above.
-13. **Commit message rules** — a project's rules can check the structure of
-   its commit messages, such as requiring a line that names the model an AI
-   used (Matt, 2026-12-25). A general feature, separate from signing: rules
-   read entities today, so commits have to become something a rule can read.
-   It reuses K3's start. *Its place, straight after Epic 13, is proposed.*
-14. **SSO signing** — OIDC device flow, the identity provider's record of a
+13. **SSO signing** — OIDC device flow, the identity provider's record of a
    fresh login as the proof.
-15. **Certificate signing** — X.509 from the platform keystore, with
+14. **Certificate signing** — X.509 from the platform keystore, with
    revocation proof at signing (REQ-0117); starts with a spike on keystores
    without cgo.
-16. **`component add/update/remove`** — submodules and composed-graph
+15. **`component add/update/remove`** — submodules and composed-graph
    validation.
-17. **`release tag`** — gate plus bill-of-materials; released content becomes
+16. **`release tag`** — gate plus bill-of-materials; released content becomes
    queryable, and Content Frozen After Release returns as a query.
-18. **Change orders** — signing an ECO's change set (ISO 13485 §7.3.9).
-19. **Long-term signatures** — re-timestamping and a post-quantum second
+17. **Change orders** — signing an ECO's change set (ISO 13485 §7.3.9).
+18. **Long-term signatures** — re-timestamping and a post-quantum second
    signature (SLH-DSA), for records kept for a device's lifetime (USR-0007).
-20. **`serve` + HTTP API + editor** — starting with the TipTap round-trip
+19. **`serve` + HTTP API + editor** — starting with the TipTap round-trip
    fidelity spike deferred from High-Level Design §4.7 (now DES-0037). Last because it's a
    thin client over everything above.
-21. **`plugin`**.
+20. **`plugin`**.
