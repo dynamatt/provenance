@@ -113,8 +113,9 @@
 - [ ] E13.5 Ledger and `sign`
 - [ ] E13.6 Timestamps
 - [ ] E13.7 Signed commits
-- [ ] E13.8 Signatures as facts; the example signed
-- [ ] E13.9 Epic close-out
+- [ ] E13.8 GPG commit signatures
+- [ ] E13.9 Signatures as facts; the example signed
+- [ ] E13.10 Epic close-out
 
 ## Shape of the plan
 
@@ -2603,61 +2604,67 @@ against, not only the hash.
 > signing epics: this one is offline, with a passphrase key; SSO (OIDC)
 > and organisation certificates (X.509) follow. It settles DES-0040's
 > open question (squash merges) by binding a signature to content, not
-> to a commit.
+> to a commit. **Revised with Matt 2026-12-25:** one rule for every
+> commit, whoever or whatever makes it and wherever it is hosted (K2),
+> which closes O1; the approval key's file (K4); and what deleting a
+> signature does (S9).
 
 **Goal:** Part 11 electronic signatures kept as plain files in the
 repository: `provenance sign REQ-0005 --meaning approved --role qa`
-records an approval that can't be edited, deleted, forged or moved to
-another record without detection, and that `validate` and `sign verify`
-check offline. An entity's `status` is calculated from its signatures,
-so approving needs no second commit. Every commit is signed by its
-author, so git's history of who changed what can be trusted.
+records an approval that can't be edited, forged or moved to another
+record without detection, and that `validate` and `sign verify` check
+offline. An entity's `status` is calculated from its signatures, so
+approving needs no second commit, and deleting an approval returns the
+entity to draft (S9). Every commit is signed with a key on an approved
+signer record, so git's history shows whose key made each change.
 
 ```text
 sign REQ-0005 --meaning approved --role qa      (passphrase, every time)
   → .signatures/<entry hash>.json               (a new file; never edited)
       identity, fingerprint, commit, meaning, role, signer
-      prev: the ledger's heads                  (deleting an entry breaks it)
+      prev: the ledger's heads                  (deleting an earlier entry breaks it)
       proof: the signer's signature + an RFC 3161 timestamp
 ```
 
-**Decisions** (Matt, 2026-12-19)
+**Decisions** (Matt, 2026-12-19; S4, S9, K1, K2, K4, C1 and O1 revised or added 2026-12-25)
 
 | # | Decision |
 | --- | --- |
 | S1 | A signature binds the entity's identity and its content fingerprint, and records the commit as context. It counts on every commit where the fingerprint is the same, so a squash merge, a rebase or a rename leaves it valid, and it can't be moved to another entity (§11.70). REQ-0115 becomes "a change to its content leaves it unsigned". |
 | S2 | The fingerprint covers every field except calculated ones, its links resolved to identities (I6); a document's also covers the identities its queries returned (Q7). No field is left out by the schema (`signed: false` was dropped): a signed record changes only by being signed again. `status` is a calculated field over `signatures`, so a content change returns it to draft by itself, and `obsolete` is a signature meaning like `approved`. |
 | S3 | Three epics: this one offline, with a passphrase key; then OIDC device flow; then X.509, after a spike on reaching platform keystores with `CGO_ENABLED=0`. |
-| S4 | Signers are entities of a type the project defines; its schema names it the signer type and names the fields holding the signer's keys and roles (`signer: {identities: …, roles: …}`). No built-in entity type (REQ-0002). `signatures[].signer` is a link to the signer's entity. |
+| S4 | Signers are entities of a type the project defines; its schema names it the signer type and names the fields holding the signer's keys and roles (`signer: {identities: …, roles: …}`). No built-in entity type (REQ-0002). `signatures[].signer` is a link to the signer's entity. A signer is anyone or anything whose key signs: a person, an automated agent or a git host, with no kind of its own and no rules of its own; what it may approve is its roles'. `identities` leaves room for a login identity (OIDC) beside keys, for the SSO epic. |
 | S5 | Each ledger entry carries an RFC 3161 timestamp from an authority the project configures: trusted time, and an outside witness of the ledger's heads. The network is needed to sign, never to check. |
 | S6 | Meanings are a project enum. The export shows each signature's name, date and time, meaning and role (§11.50). |
 | S7 | Signing happens on the pull request's branch: the signer commits the entry, and `validate` at the merge gate checks it (REQ-0108). |
 | S8 | `signatures` is a built-in field: one row per current, verified signature (signer, date, meaning, role, commit). The example's `approvals` become `signatures` (H10). |
-| S9 | A signature is withdrawn by a new entry, never by deleting one. |
+| S9 | A signature is withdrawn by a new entry, never by deleting one. Deleting an entry that a later one names is reported (`prev`). Deleting the newest isn't, and that is accepted: a deleted approval returns the entity to draft, and git's history still shows the deletion. *Known limit:* deleting the newest entry when it is a withdrawal makes the approval it withdrew count again. |
 | S10 | `validate` checks every entry; `sign verify` reports each (0 all valid, 1 a failure, 2 a tool error; `--json`). |
 | R1 | An entry records the role signed as; it counts only if the signer held that role at the signing commit. Formulas and rules can count distinct signers, so one person with two roles can't satisfy both. |
 | G1 | A key belongs to one signer, ever: one on two signer entities, anywhere in history, is an error (§11.100(a)). |
 | G2 | A signer's keys count only once an approved signer has signed their entity (§11.100(b)). The ledger's first entry is a founding entry, signed by the first signer as a role the project names. |
 | G3 | A key is revoked on its signer's entity; signatures timestamped after its revocation don't count (§11.300(c)). |
-| K1 | Two keys per person: an SSH key that signs their commits, and a passphrase key that signs their approvals, which `sign` asks for every time. That either key has a passphrase is the organisation's procedure (§11.300); Provenance doesn't try to prove it. Hardware keys, which could prove it, are left for later. |
-| K2 | Every commit since the start (K3) is signed by its author's SSH key, a key on their signer entity. A merge commit may instead be signed by a host key the project configures (GitHub's), which authenticated whoever merged; a one-parent commit signed by the host, a squash or rebase on GitHub, is reported, because it discards the authors' own signed commits. Signed repositories merge with merge commits. |
+| K1 | Two keys per person: one that signs their commits (SSH, or GPG from E13.8), and a passphrase key that signs their approvals, which `sign` asks for every time. That either key has a passphrase is the organisation's procedure (§11.300); Provenance doesn't try to prove it. Hardware keys, which could prove it, are left for later. |
+| K2 | **Every commit since the start (K3) is signed with a key on an approved signer record.** One rule for every commit: nothing in it depends on who or what made the commit, on whether it is a merge, or on the git host. An automated agent (a Claude Code session, a bot), or a git host that signs the merges made on its website, passes by having a signer record like anyone else's, with a role that approves nothing. What is verified is the signer; a commit's author name stays a claim, as its date is (DES-0058). A host's signature shows that the host made the merge, not who asked for it. *Revised 2026-12-25, Matt, replacing the author's own key, the exception for a host key on merge commits, and the report of one-parent commits the host signed.* |
 | K3 | A project names the commit its signed history starts at; commits before it are reported unverified, not failed. |
-| O1 | *Open, for E13.1:* commits made by an automated agent (a Claude Code session, a bot) have no person's key. Each could be a signer with its own key and a role that approves nothing, or its commits could be left to the merge commit a person signs. |
-| C1 | What a regulation asks of the organisation rather than the tool (access to the git host, the signature policy, the certification to FDA, the identity provider's monitoring) is listed on a website page, with templates. |
+| K4 | The approval key is a file locked with its passphrase, on the signer's own computer and never in the repository. A forgotten passphrase can't be recovered: the key is revoked and a new one registered, and what it signed before still counts (G3). Signing by login (OIDC) isn't in this epic. |
+| O1 | *Closed 2026-12-25, Matt:* commits made by an automated agent follow the same rule as everyone's (K2). |
+| C1 | What a regulation asks of the organisation rather than the tool (access to the git host, how pull requests are merged, since a squash keeps none of the branch's signed commits, the signature policy, the certification to FDA, the identity provider's monitoring) is listed on a website page, with templates. |
 
 **Tasks**
 
 | Task | What |
 | --- | --- |
-| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for R1, G1–G3, K2 and the export's manifestation; the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
+| E13.1 Design | DES-0039, DES-0040 and DES-0041 rewritten; new DESs for the fingerprint and for signed commits; DES-0019's rows for any new command (key generation); REQ-0113 and REQ-0115 reworded; new REQs for R1, G1–G3, K2 and the export's manifestation; which version of a signer record a commit is checked against, so the commits that add the first signer and each new one can pass, and what revoking a key does to commits, whose dates are claims; the approval key file's place and format (K4); the ledger and fingerprint formats written out byte by byte with a reference verifier, as DES-0025 is |
 | E13.2 Fingerprint | The canonical typed form, links resolved to identities, calculated fields left out, documents' query results |
 | E13.3 Filtered rows in formulas | `signatures[meaning = "approved", role = "qa"]` in a formula, and counting distinct values, so `status` can be calculated |
-| E13.4 Signers and keys | The signer type in the schema; key generation; G1–G3 |
+| E13.4 Signers and keys | The signer type in the schema; key generation, into a locked file (K4); G1–G3 |
 | E13.5 Ledger and `sign` | Entries, one file each named by its hash, `prev` naming the heads; the founding entry; withdrawal; `sign` with its passphrase prompt |
 | E13.6 Timestamps | An RFC 3161 client; checking a timestamp offline; the authority configured per project |
-| E13.7 Signed commits | SSH signature verification (SSHSIG) against signers' keys; the host key for merge commits (OpenPGP); one-parent host commits reported; K3's start |
-| E13.8 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers and its signed history; signatures on the exported pages |
-| E13.9 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
+| E13.7 Signed commits | K2's one rule, with SSH signatures (SSHSIG) checked against signers' keys; K3's start |
+| E13.8 GPG commit signatures | The same rule for commits signed with GPG (OpenPGP) keys. GitHub signs the merges made on its website with one, so they fail K2 until this is built |
+| E13.9 Signatures as facts; the example signed | `signatures` rows; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers and its signed history; signatures on the exported pages |
+| E13.10 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
 
 ## Later epics (outline)
 
@@ -2681,19 +2688,24 @@ order after Epic 2, with the reason it comes where it does:
    query filters and query fields.
 11. **`verify artifact`** — Epic 12, detailed above (closed 2026-12-18).
 12. **Signatures and signed commits** — Epic 13, detailed above.
-13. **SSO signing** — OIDC device flow, the identity provider's record of a
+13. **Commit message rules** — a project's rules can check the structure of
+   its commit messages, such as requiring a line that names the model an AI
+   used (Matt, 2026-12-25). A general feature, separate from signing: rules
+   read entities today, so commits have to become something a rule can read.
+   It reuses K3's start. *Its place, straight after Epic 13, is proposed.*
+14. **SSO signing** — OIDC device flow, the identity provider's record of a
    fresh login as the proof.
-14. **Certificate signing** — X.509 from the platform keystore, with
+15. **Certificate signing** — X.509 from the platform keystore, with
    revocation proof at signing (REQ-0117); starts with a spike on keystores
    without cgo.
-15. **`component add/update/remove`** — submodules and composed-graph
+16. **`component add/update/remove`** — submodules and composed-graph
    validation.
-16. **`release tag`** — gate plus bill-of-materials; released content becomes
+17. **`release tag`** — gate plus bill-of-materials; released content becomes
    queryable, and Content Frozen After Release returns as a query.
-17. **Change orders** — signing an ECO's change set (ISO 13485 §7.3.9).
-18. **Long-term signatures** — re-timestamping and a post-quantum second
+18. **Change orders** — signing an ECO's change set (ISO 13485 §7.3.9).
+19. **Long-term signatures** — re-timestamping and a post-quantum second
    signature (SLH-DSA), for records kept for a device's lifetime (USR-0007).
-19. **`serve` + HTTP API + editor** — starting with the TipTap round-trip
+20. **`serve` + HTTP API + editor** — starting with the TipTap round-trip
    fidelity spike deferred from High-Level Design §4.7 (now DES-0037). Last because it's a
    thin client over everything above.
-20. **`plugin`**.
+21. **`plugin`**.
