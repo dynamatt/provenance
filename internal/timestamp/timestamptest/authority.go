@@ -44,8 +44,14 @@ func New() (*Authority, error) {
 	if err != nil {
 		return nil, err
 	}
+	// RFC 3161 has the purpose critical, which x509 writes only as an extra.
+	purpose, err := asn1.Marshal([]asn1.ObjectIdentifier{{1, 3, 6, 1, 5, 5, 7, 3, 8}})
+	if err != nil {
+		return nil, err
+	}
 	leaf := &x509.Certificate{SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "Test timestamps"}, NotBefore: from, NotAfter: to,
-		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageTimeStamping}}
+		KeyUsage:        x509.KeyUsageDigitalSignature,
+		ExtraExtensions: []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 37}, Critical: true, Value: purpose}}}
 	leafDER, err := x509.CreateCertificate(rand.Reader, leaf, root, &key.PublicKey, rootKey)
 	if err != nil {
 		return nil, err
@@ -58,13 +64,14 @@ func New() (*Authority, error) {
 }
 
 var (
-	oidData   = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 7, 2}
-	oidTST    = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 16, 1, 4}
-	oidType   = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 3}
-	oidDigest = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 4}
-	oidSHA    = asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 2, 1}
-	oidECDSA  = asn1.ObjectIdentifier{1, 2, 840, 10045, 4, 3, 2}
-	oidPolicy = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 99999, 1}
+	oidData    = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 7, 2}
+	oidTST     = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 16, 1, 4}
+	oidType    = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 3}
+	oidDigest  = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 4}
+	oidSigning = asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 9, 16, 2, 47}
+	oidSHA     = asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 2, 1}
+	oidECDSA   = asn1.ObjectIdentifier{1, 2, 840, 10045, 4, 3, 2}
+	oidPolicy  = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 99999, 1}
 )
 
 type imprint struct {
@@ -94,7 +101,13 @@ func (a *Authority) Token(hash []byte, at time.Time, nonce *big.Int) ([]byte, er
 	}
 	raw := func(v any) asn1.RawValue { b, _ := asn1.Marshal(v); return asn1.RawValue{FullBytes: b} }
 	digest := sha256.Sum256(info)
-	attrs, err := asn1.MarshalWithParams([]attr{{oidType, []asn1.RawValue{raw(oidTST)}}, {oidDigest, []asn1.RawValue{raw(digest[:])}}}, "set")
+	// Which certificate signed, as RFC 3161 and RFC 5816 require: a
+	// SigningCertificateV2 of one ESSCertIDv2, its hash SHA-256 by default.
+	cert := sha256.Sum256(a.leaf.Raw)
+	type certID struct{ Hash []byte }
+	signing := struct{ Certs []certID }{[]certID{{cert[:]}}}
+	attrs, err := asn1.MarshalWithParams([]attr{{oidType, []asn1.RawValue{raw(oidTST)}}, {oidDigest, []asn1.RawValue{raw(digest[:])}},
+		{oidSigning, []asn1.RawValue{raw(signing)}}}, "set")
 	if err != nil {
 		return nil, err
 	}

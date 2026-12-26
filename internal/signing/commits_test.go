@@ -99,8 +99,8 @@ func TestFalseHistory(t *testing.T) {
 		p.sign("ann", approve("quality", "PER-0001"))
 		p.with = commitsigtest.SSH(t, "ann")
 		p.edit(files{"rules/commit-signed.yaml": commitSigned, ".component": p.tree[".component"] + "signed_history_after: [" + p.head + "]\n"})
-		good := p.sign("ann", signing.Request{Configuration: true})
-		good = p.head
+		p.sign("ann", signing.Request{Configuration: true})
+		good := p.head
 		p.with = commitsigtest.Signer{}
 		a := p.commit("forked", root)
 		p.with = commitsigtest.SSH(t, "ann")

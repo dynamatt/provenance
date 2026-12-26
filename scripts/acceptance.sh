@@ -1168,6 +1168,14 @@ expect 0 '^5 entries, 0 invalid$'         env PROV="$PROV" tools/signing/sign.sh
 git add -A && signed -m "Sign"
 expect 0 '^0 errors, 4 warnings$'         "$PROV" validate
 expect 0 '^signatures: founded by entry [0-9a-f]{64}, J\. Alvarez \(PER-0001\)$' "$PROV" validate
+# A program that shares nothing with Provenance agrees (DES-0040), and
+# openssl checks a timestamp it takes out.
+mkdir "$WORK/stamps"
+expect 0 '^5 entries, 0 problems$'        python3 "$SCRIPTS_DIR/verify_ledger.py" . "$WORK/stamps"
+expect 0 '^    configuration .*\(as it is now\)$' python3 "$SCRIPTS_DIR/verify_ledger.py" .
+STAMP=$(find "$WORK/stamps" -name '*.tst' | head -1)
+IMPRINT=$(basename "$STAMP" .tst)
+expect 0 'Verification: OK'               openssl ts -verify -digest "${IMPRINT#*-}" -in "$STAMP" -token_in -CAfile "$WORK/tsa.pem"
 # The site shows who signed, and is the same twice.
 "$PROV" export website --out "$WORK/s1" >/dev/null && "$PROV" export website --out "$WORK/s2" >/dev/null
 expect 0 ''                               diff -r "$WORK/s1" "$WORK/s2"
@@ -1234,6 +1242,7 @@ git checkout -q -- .signatures
 sed -i 's/"role":"quality"/"role":"configuration"/' ".signatures/$ENTRY.json"
 expect 1 'INVALID'                        "$PROV" sign verify
 expect 1 'error \[signature/entry\] '     "$PROV" validate
+expect 1 "its name is not its content's SHA-256" python3 "$SCRIPTS_DIR/verify_ledger.py" .
 git checkout -q -- .signatures
 # A key is made outside any repository only.
 expect 2 'inside a git repository'        sh -c "printf 'a\na\n' | '$PROV' sign keygen --out key.json"
