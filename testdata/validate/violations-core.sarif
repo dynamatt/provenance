@@ -1024,7 +1024,7 @@
           "ruleIndex": 11,
           "level": "error",
           "message": {
-            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches)"
+            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches, not_matches)"
           },
           "locations": [
             {

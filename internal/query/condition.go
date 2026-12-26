@@ -57,17 +57,22 @@ const (
 	IsA Operator = "is_a"
 	// Matches tests a text against a regular expression, RE2 (DES-0061).
 	Matches Operator = "matches"
+	// NotMatches holds when no value matches, so on an empty field too, as
+	// not_equals does.
+	NotMatches Operator = "not_matches"
 )
 
 // Operators lists every operator, in the order DES-0015 gives.
-var Operators = []Operator{Equals, NotEquals, GreaterOrEqual, LessOrEqual, GreaterThan, LessThan, Exists, Missing, NotIn, IsA, Matches}
+var Operators = []Operator{Equals, NotEquals, GreaterOrEqual, LessOrEqual, GreaterThan, LessThan, Exists, Missing, NotIn, IsA, Matches, NotMatches}
 
 var cmpOps = map[Operator]datalog.Op{
 	Equals: datalog.Eq, NotEquals: datalog.Eq, // not_equals is "no value equals"
 	GreaterOrEqual: datalog.Ge, LessOrEqual: datalog.Le,
 	GreaterThan: datalog.Gt, LessThan: datalog.Lt,
-	Matches: datalog.Match,
+	Matches: datalog.Match, NotMatches: datalog.Match,
 }
+
+func (o Operator) matches() bool { return o == Matches || o == NotMatches }
 
 func validOperators() string {
 	names := make([]string, len(Operators))
@@ -323,8 +328,8 @@ func parseTest(n *yaml.Node) (*Test, error) {
 		return t, nil
 	case t.Operator == IsA && valueOf != nil:
 		return nil, errorf(valueOf, "is_a takes a type's name as value, not value_of")
-	case t.Operator == Matches && valueOf != nil:
-		return nil, errorf(valueOf, "matches takes a regular expression as value, not value_of")
+	case t.Operator.matches() && valueOf != nil:
+		return nil, errorf(valueOf, "%s takes a regular expression as value, not value_of", t.Operator)
 	case valueOf != nil:
 		r, err := parseRef(valueOf, "value_of")
 		if err != nil {
@@ -341,12 +346,12 @@ func parseTest(n *yaml.Node) (*Test, error) {
 	if !ok {
 		return nil, errorf(valueNode, "value must be a single value (only not_in takes a list)")
 	}
-	if t.Operator == Matches {
+	if t.Operator.matches() {
 		if v.Kind != datalog.Str {
-			return nil, errorf(valueNode, "matches takes a regular expression, a text")
+			return nil, errorf(valueNode, "%s takes a regular expression, a text", t.Operator)
 		}
 		if _, err := regexp.Compile(v.S); err != nil {
-			return nil, errorf(valueNode, "matches: %v", err)
+			return nil, errorf(valueNode, "%s: %v", t.Operator, err)
 		}
 	}
 	t.Value = &Operand{Line: valueNode.Line, Literal: v}
@@ -812,8 +817,8 @@ func checkTest(t *Test, left target, right *target) error {
 			return fail(t.Line, "%s compares numbers, dates and text; %s is %s", t.Operator, left.ref, left.class)
 		}
 	}
-	if t.Operator == Matches && (left.class == classNumber || left.class == classBool) {
-		return fail(t.Line, "matches tests a text; %s is %s", left.ref, left.class)
+	if t.Operator.matches() && (left.class == classNumber || left.class == classBool) {
+		return fail(t.Line, "%s tests a text; %s is %s", t.Operator, left.ref, left.class)
 	}
 	if right != nil {
 		if right.rows {
@@ -828,7 +833,7 @@ func checkTest(t *Test, left target, right *target) error {
 		}
 		return nil
 	}
-	if t.Operator == Matches {
+	if t.Operator.matches() {
 		return nil
 	}
 	values := t.In
@@ -1320,7 +1325,7 @@ func (c *compiler) compare(t *Test, sc *scope, left target, readLeft []datalog.L
 // negated reports whether t holds where no value matches, so also where
 // the field is empty.
 func negated(t *Test) bool {
-	return t.Operator == NotEquals || t.Operator == NotIn || t.Operator == Missing
+	return t.Operator == NotEquals || t.Operator == NotIn || t.Operator == Missing || t.Operator == NotMatches
 }
 
 // absent is t on a value that is empty here: nothing derives the

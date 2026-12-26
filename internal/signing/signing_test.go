@@ -1,6 +1,7 @@
 package signing_test
 
 import (
+	"cmp"
 	"crypto/ed25519"
 	"errors"
 	"fmt"
@@ -33,6 +34,9 @@ type project struct {
 	head string
 	tree files
 	day  time.Time
+	// with signs the commits; author, when set, wrote them.
+	with   commitsigtest.Signer
+	author string
 }
 
 func key(name string) ed25519.PrivateKey {
@@ -99,7 +103,7 @@ func (p *project) commit(msg string, parents ...string) string {
 	if parents == nil && p.head != "" {
 		parents = []string{p.head}
 	}
-	p.head = p.r.Commit(historytest.Commit{Message: msg, Author: p.sig("ann"), Parents: parents, Files: p.tree})
+	p.head = p.r.Commit(historytest.Commit{Message: msg, Author: p.sig(cmp.Or(p.author, "ann")), Parents: parents, Files: p.tree, Sign: p.with.Sign})
 	return p.head
 }
 
