@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="60" failures="0" errors="0">
-  <testsuite name="built-in" tests="44" failures="0" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="70" failures="0" errors="0">
+  <testsuite name="built-in" tests="48" failures="0" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in"></testcase>
     <testcase name="content/csv-column" classname="built-in"></testcase>
     <testcase name="content/csv-row" classname="built-in"></testcase>
@@ -45,29 +45,39 @@
     <testcase name="schema/unused-enum" classname="built-in"></testcase>
     <testcase name="schema/unused-record" classname="built-in"></testcase>
     <testcase name="schema/unused-type" classname="built-in"></testcase>
+    <testcase name="signature/configuration-unapproved" classname="built-in"></testcase>
+    <testcase name="signature/entry" classname="built-in"></testcase>
+    <testcase name="signature/not-counted" classname="built-in"></testcase>
+    <testcase name="signature/unsettled" classname="built-in"></testcase>
   </testsuite>
-  <testsuite name="rules" tests="16" failures="0" errors="0" skipped="0">
-    <testcase name="approval-current" classname="rules"></testcase>
+  <testsuite name="rules" tests="22" failures="0" errors="0" skipped="0">
     <testcase name="block-languages" classname="rules"></testcase>
+    <testcase name="commit-author-is-signer" classname="rules"></testcase>
+    <testcase name="commit-names-model" classname="rules"></testcase>
+    <testcase name="commit-not-squashed" classname="rules"></testcase>
+    <testcase name="commit-signed" classname="rules"></testcase>
     <testcase name="eco-change-type-valid" classname="rules"></testcase>
     <testcase name="equipment-calibration-current" classname="rules"></testcase>
     <testcase name="evidence-after-approval" classname="rules">
-      <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
+      <system-out>VER/8ea3a2d9d737.md:21: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0001)&#xA;VER/eb9a78fcdddc.md:11: warning [evidence-after-approval] run or justified before the protocol&#39;s latest approval (EVD-0002)&#xA;</system-out>
     </testcase>
     <testcase name="evidence-after-build" classname="rules"></testcase>
     <testcase name="evidence-current" classname="rules">
       <system-out>VER/eb9a78fcdddc.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)&#xA;</system-out>
     </testcase>
+    <testcase name="executed-protocol-approved" classname="rules"></testcase>
     <testcase name="execution-not-in-future" classname="rules"></testcase>
     <testcase name="no-implements-deprecated-need" classname="rules"></testcase>
     <testcase name="no-requirement-decomposition-cycles" classname="rules"></testcase>
     <testcase name="protocol-verifies-requirement" classname="rules"></testcase>
+    <testcase name="removal-signed" classname="rules"></testcase>
     <testcase name="requirement-reported" classname="rules"></testcase>
     <testcase name="requirement-title-unique" classname="rules"></testcase>
     <testcase name="requirement-verified" classname="rules">
       <system-out>REQ/e767acdaef6d.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)&#xA;</system-out>
     </testcase>
     <testcase name="risk-benefit-required" classname="rules"></testcase>
+    <testcase name="signed-commit-in-history" classname="rules"></testcase>
     <testcase name="superseded-entities-deprecated" classname="rules"></testcase>
   </testsuite>
 </testsuites>

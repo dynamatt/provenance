@@ -117,7 +117,7 @@
 - [x] E13.9 GPG commit signatures
 - [x] E13.10 Approved configuration
 - [x] E13.11 Signing many entities
-- [ ] E13.12 Signatures as facts; the example signed
+- [x] E13.12 Signatures as facts; the example signed
 - [ ] E13.13 Epic close-out
 
 ## Shape of the plan
