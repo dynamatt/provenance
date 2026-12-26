@@ -17,6 +17,10 @@ import (
 //	                                    its title: true field's, which the
 //	                                    title function reads (DES-0010)
 //	.LastChangedSHA .Revisions          git stamps (DES-0023)
+//	.Signatures                         its counting signatures, newest first
+//	                                    (DES-0040): .Entity its ID, .Entry,
+//	                                    .Signer the signer's ID, .Name,
+//	                                    .Date, .Time, .Meaning, .Role, .Commit
 //	.File                               the file the entity is written in:
 //	                                    .Path, and .Line, where its ID is
 //	                                    written; a CSV file's row too (DES-0053)
@@ -47,7 +51,7 @@ type Data = map[string]any
 // unresolved link target's but its declared fields.
 func Baseline(id string) Data {
 	return Data{"ID": id, "Type": "", "Body": "", "Resolved": false,
-		"LastChangedSHA": "", "Revisions": []Data{}, "Citations": []Data{}, "File": FileData("", 0)}
+		"LastChangedSHA": "", "Revisions": []Data{}, "Signatures": []Data{}, "Citations": []Data{}, "File": FileData("", 0)}
 }
 
 // FileData is the file an entity is written in, as a template sees it

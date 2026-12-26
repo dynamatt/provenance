@@ -1,0 +1,5 @@
+# What a signer can sign as. quality approves signers and configuration the
+# schema, rules and templates (schema/Person.yaml); one person can hold both.
+# automation approves nothing.
+enum: SignerRole
+values: [quality, configuration, engineering, automation]

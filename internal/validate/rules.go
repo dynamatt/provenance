@@ -186,7 +186,7 @@ func (r *Report) checkRule(path string, data []byte, s *schema.Schema) *rule {
 	default:
 		ru.message = msg.Value
 	}
-	q, err := query.ParseQuery(m, s, "rule")
+	q, err := query.ParseRule(m, s)
 	if err != nil {
 		line, msg := m.Line, err.Error()
 		var qe *query.Error
@@ -217,6 +217,23 @@ func nodeText(n *yaml.Node) string {
 // runRule reports a violation of ru for every entity its query matches,
 // at each place place finds.
 func (r *Report) runRule(ru *rule, g *query.Graph) error {
+	if ru.q.From != nil && ru.q.From[0].Derived {
+		ds, err := g.Derived(ru.q)
+		if err != nil {
+			return fmt.Errorf("%s: %w", ru.path, err)
+		}
+		for _, d := range ds {
+			v := Violation{Rule: ru.id, Severity: ru.severity, Message: ru.message}
+			if d.Commit != nil {
+				v.Commit = d.Commit.Hash
+			} else {
+				// No file holds it: placed at the newest signature of it.
+				v.Entity, v.Path = d.Removed.ID, d.Removed.Path
+			}
+			r.add(v)
+		}
+		return nil
+	}
 	run := &ruleRun{g: g, types: ru.q.From, alts: map[*query.Condition]map[string]query.Match{}}
 	ms, err := g.Matches(ru.q.From, ru.q.Where)
 	if err != nil {

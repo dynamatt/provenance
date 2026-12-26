@@ -192,6 +192,7 @@ func (r *Report) render(w io.Writer, name, text string, st Stamps) error {
 //	.Violations                    every violation, in the report's order
 //	.Rules                         every built-in check, then every rule file
 //	.Summary                       .Errors, .Warnings, .RulesSkipped
+//	.Founding                      .Entry, .Signer of the founding signature, "" with none
 //	.GitSHA .ContentHash .Dirty    the stamps
 func (r *Report) templateData(st Stamps) map[string]any {
 	violation := func(v Violation) map[string]any {
@@ -204,7 +205,7 @@ func (r *Report) templateData(st Stamps) map[string]any {
 			}
 		}
 		return map[string]any{"Rule": v.Rule, "Severity": string(v.Severity), "Message": v.Message,
-			"Path": v.Path, "Line": v.Line, "Entity": ent}
+			"Path": v.Path, "Line": v.Line, "Commit": v.Commit, "Entity": ent}
 	}
 	all := []map[string]any{}
 	by := map[string][]map[string]any{}
@@ -233,6 +234,7 @@ func (r *Report) templateData(st Stamps) map[string]any {
 		"Violations": all,
 		"Rules":      rules,
 		"Summary":    map[string]any{"Errors": r.Errors(), "Warnings": r.Warnings(), "RulesSkipped": r.RulesSkipped},
+		"Founding":   map[string]any{"Entry": r.Founding, "Signer": r.Founder},
 		"GitSHA":     st.GitSHA, "ContentHash": st.ContentHash, "Dirty": st.Dirty,
 	}
 }

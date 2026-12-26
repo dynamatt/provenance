@@ -1,0 +1,54 @@
+# Whoever signs: a person, an automated agent or a git host. signer: marks
+# the type and names its fields, and the roles that approve signers and the
+# project's configuration (this folder, rules/, templates/ and .component).
+# A signer's keys and roles count once their record is signed in the
+# approved_by role. provenance sign --help says how.
+type: Person
+id_prefix: PER
+signer:
+  approval_keys: {field: approval_keys, key: key, revoked: revoked_from}
+  commit_keys: {field: commit_keys, key: key, revoked: revoked_from}
+  roles: roles
+  meanings: SignatureMeaning
+  approved_by: {role: quality, meaning: approved}
+  configuration_approved_by: {role: configuration, meaning: approved}
+fields:
+  - name: name
+    type: string
+    friendly_name: Name
+    title: true
+    required: true
+    help: "The signer's name, printed with each of their signatures. (21 CFR 11.50)"
+  - name: roles
+    type: list
+    friendly_name: Roles
+    of: SignerRole
+    help: "What the signer may sign as; a role that approves nothing suits an automated agent. (21 CFR 11.10)"
+  - name: approval_keys
+    type: list
+    friendly_name: Approval keys
+    fields:
+      - name: key
+        type: string
+        friendly_name: Key
+        required: true
+        help: "The public key that provenance sign keygen prints. (21 CFR 11.100)"
+      - name: revoked_from
+        type: date
+        friendly_name: Revoked from
+        help: "The day from which the key's signatures don't count, such as the day it was stolen. (21 CFR 11.300)"
+    help: "Keys that sign approvals, each locked with a passphrase only its signer knows. (21 CFR 11.100)"
+  - name: commit_keys
+    type: list
+    friendly_name: Commit keys
+    fields:
+      - name: key
+        type: text
+        friendly_name: Key
+        required: true
+        help: "The public key git signs commits with: a line of an SSH .pub file, or an armoured GPG public key. (21 CFR 11.10)"
+      - name: revoked_from
+        type: date
+        friendly_name: Revoked from
+        help: "The day from which the key's commits don't count, unless a signature made before it shows they existed. (21 CFR 11.300)"
+    help: "Keys that sign commits; never one that signs approvals. (21 CFR 11.10)"

@@ -406,6 +406,42 @@
               }
             },
             {
+              "id": "signature/configuration-unapproved",
+              "shortDescription": {
+                "text": "A schema, rule or template changed since it was approved"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/entry",
+              "shortDescription": {
+                "text": "A signature that is not valid"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/not-counted",
+              "shortDescription": {
+                "text": "A signature its signer could not make"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "signature/unsettled",
+              "shortDescription": {
+                "text": "An entity whose own signatures change what it shows"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "Rules_Name_Violation",
               "shortDescription": {
                 "text": "not kebab-case"
@@ -988,7 +1024,7 @@
           "ruleIndex": 11,
           "level": "error",
           "message": {
-            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)"
+            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches, not_matches)"
           },
           "locations": [
             {

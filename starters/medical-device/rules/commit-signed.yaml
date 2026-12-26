@@ -1,0 +1,9 @@
+# Every commit after those .component's signed_history_after names is signed
+# with an approved signer's commit key. Until it names one, no commit is
+# checked.
+severity: error
+message: "commit is not signed by an approved signer"
+from: commits
+where:
+  field: signer
+  operator: missing

@@ -406,9 +406,36 @@
               }
             },
             {
-              "id": "approval-current",
+              "id": "signature/configuration-unapproved",
               "shortDescription": {
-                "text": "the procedure or steps changed after the latest approval"
+                "text": "A schema, rule or template changed since it was approved"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/entry",
+              "shortDescription": {
+                "text": "A signature that is not valid"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/not-counted",
+              "shortDescription": {
+                "text": "A signature its signer could not make"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "signature/unsettled",
+              "shortDescription": {
+                "text": "An entity whose own signatures change what it shows"
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -418,6 +445,42 @@
               "id": "block-languages",
               "shortDescription": {
                 "text": "code block in a language this project does not use"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "commit-author-is-signer",
+              "shortDescription": {
+                "text": "the commit's author is not who signed it"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "commit-names-model",
+              "shortDescription": {
+                "text": "an agent's commit that does not name its model, on a Co-Authored-By: line"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "commit-not-squashed",
+              "shortDescription": {
+                "text": "squashed or edited on the git host: the branch's own signed commits are lost"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "commit-signed",
+              "shortDescription": {
+                "text": "commit is not signed by an approved signer"
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -469,6 +532,15 @@
               }
             },
             {
+              "id": "executed-protocol-approved",
+              "shortDescription": {
+                "text": "executed, but its content as it is now is not approved"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "execution-not-in-future",
               "shortDescription": {
                 "text": "execution date is after the commit that recorded it"
@@ -499,6 +571,15 @@
               "id": "protocol-verifies-requirement",
               "shortDescription": {
                 "text": "verification protocol not linked to any requirement"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "removal-signed",
+              "shortDescription": {
+                "text": "a signed record was removed, and nobody in quality approved it"
               },
               "defaultConfiguration": {
                 "level": "error"
@@ -541,6 +622,15 @@
               }
             },
             {
+              "id": "signed-commit-in-history",
+              "shortDescription": {
+                "text": "a signature was made on a commit that is not in this history"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "superseded-entities-deprecated",
               "shortDescription": {
                 "text": "entity has been superseded but its status is not Deprecated"
@@ -562,7 +652,7 @@
       "results": [
         {
           "ruleId": "requirement-verified",
-          "ruleIndex": 57,
+          "ruleIndex": 66,
           "level": "warning",
           "message": {
             "text": "requirement missing verification"
@@ -586,7 +676,31 @@
         },
         {
           "ruleId": "evidence-after-approval",
-          "ruleIndex": 48,
+          "ruleIndex": 55,
+          "level": "warning",
+          "message": {
+            "text": "run or justified before the protocol's latest approval"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "VER/8ea3a2d9d737.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "properties": {
+            "entity": "EVD-0001"
+          }
+        },
+        {
+          "ruleId": "evidence-after-approval",
+          "ruleIndex": 55,
           "level": "warning",
           "message": {
             "text": "run or justified before the protocol's latest approval"
@@ -610,7 +724,7 @@
         },
         {
           "ruleId": "evidence-current",
-          "ruleIndex": 50,
+          "ruleIndex": 57,
           "level": "warning",
           "message": {
             "text": "the protocol it executed has changed since it was run or justified"

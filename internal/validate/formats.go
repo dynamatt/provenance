@@ -20,6 +20,9 @@ func textLine(v Violation) string {
 	if v.Line > 0 {
 		loc = fmt.Sprintf("%s:%d", v.Path, v.Line)
 	}
+	if v.Commit != "" {
+		loc = "commit " + v.Commit[:12]
+	}
 	line := fmt.Sprintf("%s: %s [%s] %s", loc, v.Severity, v.Rule, v.Message)
 	if v.Entity != "" {
 		line += " (" + v.Entity + ")"
@@ -38,6 +41,11 @@ func (r *Report) WriteJSON(w io.Writer) error {
 		Entity   string   `json:"entity"`
 		Path     string   `json:"path"`
 		Line     int      `json:"line"`
+		Commit   string   `json:"commit,omitempty"`
+	}
+	type founding struct {
+		Entry  string `json:"entry"`
+		Signer string `json:"signer"`
 	}
 	type summary struct {
 		Errors       int `json:"errors"`
@@ -47,8 +55,12 @@ func (r *Report) WriteJSON(w io.Writer) error {
 	out := struct {
 		Version    int         `json:"version"`
 		Violations []violation `json:"violations"`
+		Founding   *founding   `json:"founding_signature,omitempty"`
 		Summary    summary     `json:"summary"`
 	}{Version: 1, Violations: []violation{}, Summary: summary{r.Errors(), r.Warnings(), r.RulesSkipped}}
+	if r.Founding != "" {
+		out.Founding = &founding{r.Founding, r.Founder}
+	}
 	for _, v := range r.Violations {
 		out.Violations = append(out.Violations, violation(v))
 	}
@@ -187,8 +199,13 @@ func (r *Report) WriteSARIF(w io.Writer, toolVersion string) error {
 		ArtifactLocation artifact `json:"artifactLocation"`
 		Region           *region  `json:"region,omitempty"`
 	}
+	type logical struct {
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+	}
 	type location struct {
-		PhysicalLocation physical `json:"physicalLocation"`
+		PhysicalLocation physical  `json:"physicalLocation"`
+		LogicalLocations []logical `json:"logicalLocations,omitempty"`
 	}
 	type result struct {
 		RuleID     string            `json:"ruleId"`
@@ -246,7 +263,15 @@ func (r *Report) WriteSARIF(w io.Writer, toolVersion string) error {
 		if v.Line > 0 {
 			loc.Region = &region{StartLine: v.Line}
 		}
-		res := result{RuleID: v.Rule, RuleIndex: i, Level: string(v.Severity), Message: text{v.Message}, Locations: []location{{loc}}}
+		where, msg := location{PhysicalLocation: loc}, v.Message
+		if v.Commit != "" {
+			// Readers of SARIF need a file: a commit's is the rule that
+			// reports it.
+			where.PhysicalLocation.ArtifactLocation.URI = RulesDir + "/" + v.Rule + ".yaml"
+			where.LogicalLocations = []logical{{Name: v.Commit, Kind: "commit"}}
+			msg = "commit " + v.Commit[:12] + ": " + msg
+		}
+		res := result{RuleID: v.Rule, RuleIndex: i, Level: string(v.Severity), Message: text{msg}, Locations: []location{where}}
 		if v.Entity != "" {
 			res.Properties = map[string]string{"entity": v.Entity}
 		}

@@ -57,6 +57,10 @@ var Checks = []Check{
 	{"schema/unused-enum", Warning, "An enum no field uses"},
 	{"schema/unused-record", Warning, "A record no list uses"},
 	{"schema/unused-type", Warning, "A type with no entities and no links"},
+	{"signature/configuration-unapproved", Error, "A schema, rule or template changed since it was approved"},
+	{"signature/entry", Error, "A signature that is not valid"},
+	{"signature/not-counted", Warning, "A signature its signer could not make"},
+	{"signature/unsettled", Error, "An entity whose own signatures change what it shows"},
 }
 
 // RuleInfo is a rule file: run, or skipped because the schema or the file

@@ -84,6 +84,7 @@ Exit codes: 0 no error-severity violations, 1 violations found, 2 tool or usage 
 		RunE: runValidate,
 	}
 	c.Flags().String("path", "", "repository `path` to validate (default: the repository containing the current directory)")
+	c.Flags().String("commits-from", "", "have rules on commits read the history of `rev` instead of HEAD: the branch's own last commit, where CI checks out a temporary merge")
 	c.Flags().StringArray("output", nil, "report to write, as `name` or name=file: text, json, junit, sarif or a report template; repeatable (default: text to standard output)")
 	return c
 }
@@ -334,52 +335,75 @@ passed to the plugin unchanged.`,
 
 func newSignCmd() *cobra.Command {
 	c := &cobra.Command{
-		Use:   "sign <id>",
-		Short: "Record an electronic signature against an entity or change request",
-		Long: `Record an electronic signature — identity, timestamp, meaning and re-authentication —
-against the current state of the entity or change request/ECO identified by id.
+		Use:   "sign [<id>...]",
+		Short: "Sign entities, a removal or the project's configuration",
+		Long: `Record an electronic signature: who signed, when, what it means and in which role,
+over the content of the entities named, as committed at HEAD. One signature can cover
+many entities, and each is then judged by itself: editing one leaves the others signed.
 
-Prompts for the configured signing provider (OIDC/SSO device-flow login, or a local
-platform certificate signature) and writes the resulting cryptographic proof to the
-signature ledger in .signatures/.`,
-		Args:        exactArgs("id"),
-		Annotations: notImplementedYet,
-		RunE:        notImplemented,
+What is about to be signed is listed first, with what changed in each entity since it
+was last signed. Then the signer's passphrase is asked for, every time, and the
+timestamp authority .component names is asked for the time; only a hash is sent to it.
+The signature is written to the ledger, .signatures/, as a new file for you to commit.
+
+--changed-since <ref> signs the entities whose content differs from it there, those
+removed since included, and --all signs every entity. --removed approves the removal of
+a signed entity. --configuration approves .component, schema/, rules/ and templates/, in
+the role and with the meaning the schema gives. --withdraw <entry> withdraws an earlier
+signature, for the entities named or all it covers; its entry stays.
+
+The signer is the one whose entity has the key's public half. The first signature in a
+project approves its own signer.
+
+The key is the one in your key folder that a signer of this project has, or --key. With
+no terminal, the passphrase is the first line of standard input.
+
+Exit codes: 0 signed; 1 refused, such as uncommitted changes, a role not held or nothing
+to sign; 2 a wrong passphrase, no key, no answer from the timestamp authority, or a tool
+or usage error.`,
+		RunE: runSign,
 	}
+	c.Flags().String("meaning", "", "what the signature `means`, such as approved")
+	c.Flags().String("role", "", "the `role` it is made in")
+	c.Flags().String("changed-since", "", "sign the entities changed since this branch, tag or `commit`")
+	c.Flags().Bool("all", false, "sign every entity")
+	c.Flags().StringArray("removed", nil, "approve the removal of the entity that had this `id` or identity; repeatable")
+	c.Flags().Bool("configuration", false, "approve .component, schema/, rules/ and templates/")
+	c.Flags().String("withdraw", "", "withdraw the `entry` whose hash starts so")
+	c.Flags().String("key", "", "the key `file` to sign with")
+	keygen := &cobra.Command{
+		Use:   "keygen",
+		Short: "Make a key to sign with, locked with a passphrase",
+		Long: `Make a signing key, lock it with a passphrase, asked for twice, and print its public
+half, to add to the approval keys of your signer entity.
+
+The key file is written to your own configuration folder, or to --out, and never inside
+a git repository. A forgotten passphrase can't be recovered: revoke the key on
+your signer entity and make another. What it signed before still counts.
+
+Exit codes: 0 written, 2 tool or usage error.`,
+		Args: noArgs,
+		RunE: runKeygen,
+	}
+	keygen.Flags().String("out", "", "write the key to this `file`")
 	verify := &cobra.Command{
-		Use:   "verify (<id> | --all)",
-		Short: "Check signature records against the content they sign",
-		Long: `Recompute the content fingerprint of the entity or change request/ECO identified by id
-and check it against the fingerprint its stored signature records are bound to. Reports a
-match, content changed since signing, or a corrupt/invalid record, with signer, timestamp,
-meaning and provider.
+		Use:   "verify [<id>...]",
+		Short: "Check every signature, and report what each covers",
+		Long: `Check every entry of the signature ledger, or those covering the entities named, and
+report for each thing it covers whether the signature counts; the content has changed
+since; it was withdrawn; or it doesn't count, and why. An entry that was edited, forged,
+or follows one that was deleted is invalid.
 
---all sweeps every record in the ledger, optionally narrowed by --scope (a path to a query
-file or entity file). Runs entirely offline: no git history, identity provider or
-certificate authority needs to be reachable.
+It works offline: a signature's time is checked against the certificates in .component,
+and nothing is read from git.
 
-Exit codes: 0 all signatures match, 1 mismatch or invalid record, 2 tool or usage error.`,
-		Args: func(c *cobra.Command, args []string) error {
-			all, _ := c.Flags().GetBool("all")
-			if all {
-				if c.Flags().Changed("commit") {
-					return exitcode.Usage(fmt.Errorf("%s: --commit cannot be used with --all", commandName(c)))
-				}
-				return noArgs(c, args)
-			}
-			if c.Flags().Changed("scope") {
-				return exitcode.Usage(fmt.Errorf("%s: --scope requires --all", commandName(c)))
-			}
-			return exactArgs("id")(c, args)
-		},
-		Annotations: notImplementedYet,
-		RunE:        notImplemented,
+Exit codes: 0 every entry checked is valid; 1 one is not; 2 tool or usage error. An
+entity changed since it was signed is unsigned, which is for the project's rules to
+report, so it is not an error here.`,
+		RunE: runSignVerify,
 	}
-	verify.Flags().String("commit", "", "verify against the content at this commit `hash` (default: the working tree)")
-	verify.Flags().Bool("all", false, "verify every record in the signature ledger")
-	verify.Flags().String("scope", "", "with --all, `path` to a query file or entity file that limits the sweep")
 	verify.Flags().Bool("json", false, "emit machine-readable JSON")
-	c.AddCommand(verify)
+	c.AddCommand(keygen, verify)
 	return c
 }
 

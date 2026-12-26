@@ -24,16 +24,22 @@ type Graph struct {
 	byID     map[string]*model.Entity
 	facts    *datalog.Database
 
-	history     History
+	src         Sources
 	historyRead bool
 	historyErr  error
+
+	inHistoryRead bool
+	inHistoryErr  error
+	commits       []Commit
+	commitsRead   bool
+	commitsErr    error
 }
 
 // NewGraph prepares entities (sorted by ID) for queries. It evaluates every
 // calculated field, filling in its model value (see Calculate). The graph
 // has no history: changes and last_changed are ErrNoHistory.
 func NewGraph(s *schema.Schema, entities []*model.Entity) (*Graph, error) {
-	return NewGraphWith(s, entities, nil)
+	return NewGraphWith(s, entities, Sources{})
 }
 
 func newGraph(s *schema.Schema, entities []*model.Entity) *Graph {
@@ -125,18 +131,34 @@ func ParseQuery(m *yaml.Node, s *schema.Schema, what string) (*Block, error) {
 	if err != nil {
 		return nil, err
 	}
+	return b, b.parseWhere(m, s)
+}
+
+// ParseRule is ParseQuery for a rule, which can also select what is no
+// entity: from: commits or from: removed (Graph.Derived runs those).
+func ParseRule(m *yaml.Node, s *schema.Schema) (*Block, error) {
+	t := s.Derived(scalar(yamlnode.Lookup(m, "from")))
+	if t == nil {
+		return ParseQuery(m, s, "rule")
+	}
+	b := &Block{Render: Render{Mode: RenderFull}, From: []*schema.Type{t}}
+	return b, b.parseWhere(m, s)
+}
+
+// parseWhere reads m's where: into b.
+func (b *Block) parseWhere(m *yaml.Node, s *schema.Schema) error {
 	if where := yamlnode.Lookup(m, "where"); where != nil {
 		cond, err := ParseCondition(where)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		b.Where = cond
 		// Compile now, so every schema error is reported while parsing.
 		if _, _, err := Compile(s, b.From, cond, "q_"); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return b, nil
+	return nil
 }
 
 // parseFromTypes reads m's from: into a block's From, every type it stands for,
@@ -431,10 +453,8 @@ func (g *Graph) Matches(types []*schema.Type, cond *Condition) ([]Match, error) 
 	if err != nil {
 		return nil, err
 	}
-	if cp.history {
-		if err := g.useHistory(); err != nil {
-			return nil, err
-		}
+	if err := g.use(cp.needs); err != nil {
+		return nil, err
 	}
 	out, err := datalog.Eval(cp.prog, g.facts)
 	if err != nil {
@@ -478,8 +498,8 @@ func (g *Graph) item(e *model.Entity, t *Test, v datalog.Value) Item {
 	if v.Kind == datalog.Node {
 		// RowNode: id/list/index; the list name and index have no slash.
 		it.Row, _ = strconv.Atoi(v.S[strings.LastIndex(v.S, "/")+1:])
-		if f := schema.Builtin(field); f != nil && schema.History(f) {
-			// A change is no line of the file: placed at the entity's id.
+		if f := schema.Builtin(field); f != nil && f != schema.CodeBlocks {
+			// A change or signature is no line of the file: placed at the entity's id.
 			it.Line = e.IDLine()
 			return it
 		}

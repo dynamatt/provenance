@@ -20,7 +20,8 @@ import (
 //   - IF needs a TRUE or FALSE condition; AND, OR and NOT need TRUE or FALSE
 //     arguments and are blank if one is blank and the others do not decide.
 //   - MAX, MIN, SUM, AVG read numbers and skip everything else; COUNT counts
-//     every value that is not blank. With no values, SUM and COUNT are 0 and
+//     every value that is not blank, and COUNTUNIQUE every different one.
+//     With no values, SUM and the counts are 0 and
 //     the others blank. Each row (or linked entity) counts once, so equal
 //     values on two rows both count.
 //   - A reference with several values (list[].field, a many link, a facet)
@@ -53,8 +54,9 @@ func calcRel(t *schema.Type, list *schema.Field, f *schema.Field) string {
 // shape is what a formula node is: an entity of one of types, or a row of
 // list (with types holding its one entity type).
 type shape struct {
-	types []*schema.Type
-	list  *schema.Field
+	schema *schema.Schema
+	types  []*schema.Type
+	list   *schema.Field
 }
 
 func (sh shape) nodeRel() string {
@@ -133,7 +135,7 @@ func (sh shape) find(name string) (member, error) {
 		}
 	}
 	if m.field == nil && m.facet == nil {
-		if f := schema.Builtin(name); f != nil && schema.History(f) {
+		if f := sh.schema.Builtin(name); f != nil && f != schema.CodeBlocks {
 			return member{field: f, owners: sh.types}, nil
 		}
 	}
@@ -209,6 +211,9 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 		if err != nil {
 			return nil, nil, ferr(ref, "%v", err)
 		}
+		if len(st.Where) > 0 && (m.field == nil || m.field.Kind != schema.List || m.field.Elem != nil) {
+			return nil, nil, ferr(ref, "%s is not a list of rows; only rows can be tested in []", st.Name)
+		}
 		f := m.field
 		isRows := f != nil && f.Kind == schema.List && f.Elem == nil
 		isItems := f != nil && f.Kind == schema.List && f.Elem != nil
@@ -219,7 +224,7 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 		case m.facet != nil:
 			lits = append(lits, c.d.link(cur, st.Name, next))
 			keys = append(keys, next)
-			sh = shape{types: m.facet}
+			sh = shape{schema: c.cf.schema, types: m.facet}
 		case f.Kind == schema.Link || f.Kind == schema.Query:
 			lits = append(lits, c.d.link(cur, st.Name, next))
 			if f.Cardinality == "many" {
@@ -234,10 +239,16 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			if !last && len(targets) == 0 {
 				return nil, nil, ferr(ref, "%s links to no declared type", st.Name)
 			}
-			sh = shape{types: targets}
+			sh = shape{schema: c.cf.schema, types: targets}
 		case isRows:
 			if schema.History(f) && c.d != nil {
-				c.d.history = true
+				c.d.needs.history = true
+			}
+			if !last && c.d != nil {
+				c.d.needs.readsField(f, ref.Steps[i+1].Name)
+				for _, t := range st.Where {
+					c.d.needs.readsField(f, t.Field)
+				}
 			}
 			one := f.Cardinality == "one" // last_changed: one row, read as last_changed.date
 			if last {
@@ -245,7 +256,7 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			}
 			if one && !st.Each {
 				lits = append(lits, datalog.P(RelRow, cur, str(st.Name), next))
-				sh = shape{types: m.owners, list: f}
+				sh = shape{schema: c.cf.schema, types: m.owners, list: f}
 				break
 			}
 			if !st.Each {
@@ -256,7 +267,14 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			}
 			lits = append(lits, datalog.P(RelRow, cur, str(st.Name), next))
 			keys = append(keys, next)
-			sh = shape{types: m.owners, list: f}
+			sh = shape{schema: c.cf.schema, types: m.owners, list: f}
+			for j, t := range st.Where {
+				tests, err := c.rowTest(ref, sh, next, t, fmt.Sprintf("W%d_%d", i, j))
+				if err != nil {
+					return nil, nil, err
+				}
+				lits = append(lits, tests...)
+			}
 		case !last:
 			return nil, nil, ferr(ref, "%s is %s, not a link: cannot read %s.%s", st.Name, kindName(f), st.Name, ref.Steps[i+1].Name)
 		case isItems:
@@ -273,6 +291,52 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 		cur = next
 	}
 	return lits, keys, nil
+}
+
+// comparisons are the formula's comparison operators: the operator that
+// holds, and its opposite.
+var comparisons = map[string][2]datalog.Op{
+	"=": {datalog.Eq, datalog.Ne}, "<>": {datalog.Ne, datalog.Eq},
+	"<": {datalog.Lt, datalog.Ge}, ">": {datalog.Gt, datalog.Le},
+	"<=": {datalog.Le, datalog.Gt}, ">=": {datalog.Ge, datalog.Lt},
+}
+
+// rowTest compiles a test of row's field to literals that hold when it
+// does; name is a variable no other literal uses.
+func (c *fcomp) rowTest(ref *RefExpr, sh shape, row datalog.Term, t RowTest, name string) ([]datalog.Literal, error) {
+	m, err := sh.find(t.Field)
+	if err != nil {
+		return nil, &FormulaError{Pos: t.Pos, Msg: err.Error()}
+	}
+	v := datalog.Var(name)
+	var read datalog.Literal
+	switch f := m.field; f.Kind {
+	case schema.Link, schema.Query:
+		if f.Cardinality == "many" {
+			return nil, &FormulaError{Pos: t.Pos, Msg: t.Field + " has several values; a test in [] reads one"}
+		}
+		read = c.d.link(row, t.Field, v)
+	case schema.List:
+		return nil, &FormulaError{Pos: t.Pos, Msg: t.Field + " has several values; a test in [] reads one"}
+	case schema.Calculated:
+		rel, deps := c.calcRead(sh, m, t.Field)
+		c.cf.deps = append(c.cf.deps, deps...)
+		read = datalog.P(rel, row, v)
+	default:
+		read = datalog.P(RelField, row, datalog.Const(datalog.String(t.Field)), v)
+	}
+	var want datalog.Value
+	switch x := t.Value.(type) {
+	case *NumberLit:
+		want = datalog.Number(x.Value)
+	case *StringLit:
+		want = datalog.String(x.Value)
+	case *BoolLit:
+		want = datalog.Boolean(x.Value)
+	default:
+		return nil, ferr(ref, "unsupported value in []")
+	}
+	return []datalog.Literal{read, datalog.Cmp(v, comparisons[t.Op][0], datalog.Const(want))}, nil
 }
 
 func kindName(f *schema.Field) string {
@@ -328,7 +392,7 @@ func (c *fcomp) single(e Expr) (string, error) {
 			return "", err
 		}
 		if len(keys) > 0 {
-			return "", ferr(e, "%s has several values; use it inside MAX, MIN, SUM, COUNT, AVG or ISBLANK", e)
+			return "", ferr(e, "%s has several values; use it inside MAX, MIN, SUM, COUNT, COUNTUNIQUE, AVG or ISBLANK", e)
 		}
 		c.add(head, append([]datalog.Literal{c.node(vN)}, lits...)...)
 	case *Negate:
@@ -353,11 +417,7 @@ func (c *fcomp) single(e Expr) (string, error) {
 		}
 		// A comparison is TRUE where it holds and FALSE where its opposite
 		// does; values that cannot be compared are neither, so blank.
-		ops := map[string][2]datalog.Op{
-			"=": {datalog.Eq, datalog.Ne}, "<>": {datalog.Ne, datalog.Eq},
-			"<": {datalog.Lt, datalog.Ge}, ">": {datalog.Gt, datalog.Le},
-			"<=": {datalog.Le, datalog.Gt}, ">=": {datalog.Ge, datalog.Lt},
-		}[e.Op]
+		ops := comparisons[e.Op]
 		c.add(datalog.NewAtom(r, vN, boolC(true)), append(slices.Clone(operands), datalog.Cmp(vA, ops[0], vB))...)
 		c.add(datalog.NewAtom(r, vN, boolC(false)), append(slices.Clone(operands), datalog.Cmp(vA, ops[1], vB))...)
 	case *Call:
@@ -434,9 +494,10 @@ func (c *fcomp) call(r string, e *Call) error {
 	return nil
 }
 
-// aggregate compiles MAX, MIN, SUM, COUNT and AVG. Every argument's values
+// aggregate compiles MAX, MIN, SUM, COUNT, COUNTUNIQUE and AVG. Every argument's values
 // go into one relation in(N, Arg, Key…, V): the keys tell apart values from
 // different rows or linked entities, so equal values are all counted.
+// COUNTUNIQUE leaves the keys and argument out, so equal values are one.
 func (c *fcomp) aggregate(r string, e *Call) error {
 	type arg struct {
 		lits []datalog.Literal
@@ -460,9 +521,18 @@ func (c *fcomp) aggregate(r string, e *Call) error {
 		}
 		parts = append(parts, arg{lits: []datalog.Literal{datalog.P(rel, vN, vV)}})
 	}
+	if e.Func == "COUNTUNIQUE" {
+		width = 0
+		for i := range parts {
+			parts[i].keys = nil
+		}
+	}
 	in := c.fresh()
 	pad := datalog.Const(datalog.String(""))
 	for i, p := range parts {
+		if e.Func == "COUNTUNIQUE" {
+			i = 0
+		}
 		head := []datalog.Term{vN, datalog.Const(datalog.Number(float64(i)))}
 		head = append(head, p.keys...)
 		for len(head) < width+2 {
@@ -475,7 +545,7 @@ func (c *fcomp) aggregate(r string, e *Call) error {
 		body = append(body, datalog.Var(fmt.Sprintf("K%d", i)))
 	}
 	body = append(body, vV)
-	fn := map[string]datalog.AggFunc{"MAX": datalog.Max, "MIN": datalog.Min, "SUM": datalog.Sum, "COUNT": datalog.Count, "AVG": datalog.Avg}[e.Func]
+	fn := map[string]datalog.AggFunc{"MAX": datalog.Max, "MIN": datalog.Min, "SUM": datalog.Sum, "COUNT": datalog.Count, "COUNTUNIQUE": datalog.Count, "AVG": datalog.Avg}[e.Func]
 	c.cf.rules = append(c.cf.rules, datalog.Rule{
 		Head: datalog.NewAtom(r, vN, datalog.Var("Agg")),
 		Body: []datalog.Literal{datalog.P(in, body...)},
@@ -546,7 +616,7 @@ func compileCalc(s *schema.Schema, d *derived) ([]*calcField, map[string]shape) 
 	for _, cf := range fields {
 		cf.rel = calcRel(cf.typ, cf.list, cf.field)
 		byRel[cf.rel] = cf
-		home := shape{types: []*schema.Type{cf.typ}, list: cf.list}
+		home := shape{schema: s, types: []*schema.Type{cf.typ}, list: cf.list}
 		expr, err := ParseFormula(cf.field.Formula)
 		if strings.TrimSpace(cf.field.Formula) == "" {
 			err = &FormulaError{Msg: "no formula"}

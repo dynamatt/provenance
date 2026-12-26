@@ -1,0 +1,3 @@
+# What a signature can mean (21 CFR 11.50).
+enum: SignatureMeaning
+values: [reviewed, approved]

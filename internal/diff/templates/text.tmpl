@@ -7,7 +7,8 @@ problems loading {{.Name}}, compared as far as it loaded:
 {{- range .Problems}}
   {{.Path}}{{if .Line}}:{{.Line}}{{end}}: [{{.Check}}] {{.Msg}}{{end}}{{end}}{{end}}
 {{- range .Files}}
-{{.Path}}  {{.Op}}{{end}}
+{{.Path}}  {{.Op}}{{range .Lines}}
+  {{if eq .Op "removed"}}-{{else if eq .Op "added"}}+{{else if eq .Op "skipped"}}@{{else}} {{end}}{{if .Text}} {{.Text}}{{end}}{{end}}{{end}}
 {{- range .Entities}}
 {{.ID}}  {{.Type}}  {{if eq .Op "retyped"}}retyped from {{.OldType}}{{if .OldID}}, renamed from {{.OldID}}{{end}}{{else if eq .Op "renamed"}}renamed from {{.OldID}}{{else}}{{.Op}}{{if .Derived}} (derived){{end}}{{end}}{{if and .Title (ne .Op "changed") (ne .Op "renamed")}}  {{.Title}}{{end}}
 {{- range .Fields}}{{template "field" (at "  " .)}}{{end}}{{end}}

@@ -146,9 +146,9 @@ var (
 )
 
 // Builtin returns the list every entity derives, of name: code_blocks,
-// changes or last_changed; nil for any other name.
+// changes, last_changed or signatures; nil for any other name.
 func Builtin(name string) *Field {
-	for _, f := range []*Field{CodeBlocks, Changes, LastChanged} {
+	for _, f := range []*Field{CodeBlocks, Changes, LastChanged, signatures(nil)} {
 		if f.Name == name {
 			return f
 		}
@@ -160,6 +160,9 @@ func Builtin(name string) *Field {
 func builtinIs(f *Field) string {
 	if f == CodeBlocks {
 		return "the list every entity derives from its Markdown"
+	}
+	if f.Name == SignaturesName {
+		return "the list every entity derives from the signature ledger"
 	}
 	return "the list every entity derives from its git history"
 }
@@ -211,7 +214,10 @@ type Type struct {
 	// own ids:, else its nearest ancestor's. idsSet is whether it says.
 	ManualIDs bool
 	idsSet    bool
-	idsLine   int
+	// Derived is set for what from: selects that is no type of the
+	// project's schema: commits or removed (Schema.Derived).
+	Derived bool
+	idsLine int
 }
 
 // ManualID matches a manual ID (DES-0007): lower-case letters, digits
@@ -304,6 +310,9 @@ type Schema struct {
 	Types   map[string]*Type
 	Enums   map[string]*EnumType
 	Records map[string]*RecordType
+	// Signer is the type whose entities sign, nil in a schema that marks
+	// none (DES-0039).
+	Signer *Signer
 	// KeyProblems are keys the DSL doesn't have, or that don't apply where
 	// they are written. They don't stop the schema loading: the key is
 	// ignored, and validate reports it.
@@ -311,7 +320,7 @@ type Schema struct {
 }
 
 var (
-	typeKeys   = []string{"type", "extends", "abstract", "id_prefix", "ids", "pages", "source", "fields"}
+	typeKeys   = []string{"type", "extends", "abstract", "id_prefix", "ids", "pages", "source", "signer", "fields"}
 	sourceKeys = []string{"csv", "id", "delimiter", "separator"}
 	recordKeys = []string{"record", "fields"}
 	enumKeys   = []string{"enum", "values"}
@@ -579,6 +588,11 @@ func (l *loader) read(fsys fs.FS) error {
 	}
 	s.targets()
 	s.facets(l)
+	for _, rt := range raws {
+		if n := yamlnode.Lookup(rt.mapping, "signer"); n != nil {
+			l.signer(s.Types[rt.name], n)
+		}
+	}
 	return nil
 }
 

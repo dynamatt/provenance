@@ -12,6 +12,7 @@ import (
 
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
+	"github.com/dynamatt/provenance/internal/ledger"
 	"github.com/dynamatt/provenance/internal/model"
 	"github.com/dynamatt/provenance/internal/problem"
 	"github.com/dynamatt/provenance/internal/query"
@@ -29,6 +30,8 @@ type Input struct {
 	// Graph is the entities prepared for queries, calculated fields
 	// evaluated, as internal/load builds it.
 	Graph *query.Graph
+	// Ledger is the repository's signatures (DES-0040); nil has none.
+	Ledger *ledger.Ledger
 	// Scope limits the output; nil exports everything.
 	Scope *Scope
 	// Git is the repository's git context; nil outside a git repository,

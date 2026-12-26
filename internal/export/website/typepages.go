@@ -107,6 +107,15 @@ func (s *site) typePageInputs(typ string) (history.Inputs, error) {
 	return history.Inputs{Entities: slices.Sorted(maps.Keys(ids)), Paths: slices.Sorted(maps.Keys(paths)), Types: slices.Sorted(maps.Keys(types))}, nil
 }
 
+// typePageSignatures are the signatures of the entities a type page shows.
+func (s *site) typePageSignatures(typ string) []entityData {
+	var out []entityData
+	for _, e := range s.typeSite.shown[typ] {
+		out = append(out, signatureData(e.ID, s.graph.Signatures(e))...)
+	}
+	return out
+}
+
 // typePageData is what a type page's template receives: the type, its
 // entities in ID order, and, for a CSV-backed type, the file they are read
 // from, as a row's .File without .Line.

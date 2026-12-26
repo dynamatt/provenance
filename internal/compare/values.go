@@ -92,9 +92,9 @@ func resolve(r Resolve, ids []string) []string {
 // [[ID]], [[ID#field]], [[ID|label]], ![[ID]].
 var wikilink = regexp.MustCompile(`(\[\[)([^\[\]#|\n\\]+)`)
 
-// resolveText is text with each wikilink's target replaced by its
+// ResolveText is text with each wikilink's target replaced by its
 // identity.
-func resolveText(r Resolve, text string) string {
+func ResolveText(r Resolve, text string) string {
 	if r == nil {
 		return text
 	}
@@ -111,7 +111,7 @@ func (c comparer) text(a, b string) *Text {
 	if t == nil || (c.ra == nil && c.rb == nil) {
 		return t
 	}
-	if CompareText(resolveText(c.ra, a), resolveText(c.rb, b)) == nil {
+	if CompareText(ResolveText(c.ra, a), ResolveText(c.rb, b)) == nil {
 		return nil
 	}
 	return t

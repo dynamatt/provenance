@@ -1,4 +1,6 @@
 REQ/e767acdaef6d.md:2: warning [requirement-verified] requirement missing verification (REQ-0003)
+VER/8ea3a2d9d737.md:21: warning [evidence-after-approval] run or justified before the protocol's latest approval (EVD-0001)
 VER/eb9a78fcdddc.md:11: warning [evidence-after-approval] run or justified before the protocol's latest approval (EVD-0002)
 VER/eb9a78fcdddc.md:11: warning [evidence-current] the protocol it executed has changed since it was run or justified (EVD-0002)
-0 errors, 3 warnings
+signatures: founded by entry f2170c2e2018eb296f5abfa2923ee92aee629e6b4fa32d6a88a40375b306d38d, J. Alvarez (PER-0001)
+0 errors, 4 warnings
