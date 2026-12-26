@@ -106,17 +106,17 @@
 - [x] E12.2 Signed manifest
 - [x] E12.3 `verify artifact`
 - [x] E12.4 Epic close-out
-- [ ] E13.1 Design
-- [ ] E13.2 Fingerprint
-- [ ] E13.3 Filtered rows in formulas
-- [ ] E13.4 Signers and keys
-- [ ] E13.5 Ledger and `sign`
-- [ ] E13.6 Timestamps
-- [ ] E13.7 Commits in rules
-- [ ] E13.8 Signed commits
-- [ ] E13.9 GPG commit signatures
-- [ ] E13.10 Approved configuration
-- [ ] E13.11 Signing many entities
+- [x] E13.1 Design
+- [x] E13.2 Fingerprint
+- [x] E13.3 Filtered rows in formulas
+- [x] E13.4 Signers and keys
+- [x] E13.5 Ledger and `sign`
+- [x] E13.6 Timestamps
+- [x] E13.7 Commits in rules
+- [x] E13.8 Signed commits
+- [x] E13.9 GPG commit signatures
+- [x] E13.10 Approved configuration
+- [x] E13.11 Signing many entities
 - [ ] E13.12 Signatures as facts; the example signed
 - [ ] E13.13 Epic close-out
 
@@ -2686,7 +2686,24 @@ themselves are approved.
 | E13.12 Signatures as facts; the example signed | `signatures` rows, with `commit_in_history` (S13); removed entities that were signed, with their signatures, as rows a rule can read (S12); the starter's rules for both; the Signature Presence rule (REQ-0048) back; the example's protocols with a calculated `status`, its signers, its approved configuration and its signed history; its own commit rules (K5): K2's, an author who isn't the signer, a host's squash and a message's structure; signatures on the exported pages; the starter's signer type, with an example of each role S4 names, and K2's rule |
 | E13.13 Close-out | `sign verify`; acceptance; the website's signing and compliance responsibilities pages; release |
 
-**Points for E13.1 to settle** (2026-12-25)
+**As built** (2026-12-26, all tasks in one go at Matt's request)
+
+- **A revoked key.** A revocation can carry an earlier date: approvals dated
+  from then on stop counting. A commit by a revoked key passes only when an
+  approval timestamped before the revocation shows it existed. *Matt.*
+- **Pull request checks.** `validate --commits-from` checks the merged files
+  and the branch's own commits. *Matt.*
+- **`not_matches`** joins `matches`, so a rule can report a message without
+  the line it asks for.
+- **A set that changes what a document shows.** Approving a protocol changes a
+  document listing what is approved, so `sign --all` and `--changed-since`
+  leave that document out and name it, to be signed next.
+- **A record shown by its own approval** can never be signed:
+  `signature/unsettled`.
+- **The verifier** is `scripts/verify_ledger.py`, written out in DES-0040.
+
+**Points for E13.1 to settle** (2026-12-25; settled in DES-0039–0041 and
+DES-0060–0062, 2026-12-26)
 
 - **Signers from the ledger alone (R1).** The requirement: no check of an
   approval depends on commits. To settle: what an entry approving a signer's
