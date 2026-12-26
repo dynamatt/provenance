@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/dynamatt/provenance/internal/commitsig"
 )
 
 // Ledger is a project's entries, read and judged.
@@ -324,6 +326,7 @@ func (l *Ledger) pass(valid []*Record, byHash map[string]*Record, revoked map[st
 			if it.Fingerprint == Removed {
 				// A signer removed holds nothing from here on.
 				if len(history[it.Identity]) > 0 {
+					l.drop(current(it.Identity), nil, it.Identity, r)
 					history[it.Identity] = append(history[it.Identity], &version{by: r})
 				}
 				continue
@@ -331,14 +334,8 @@ func (l *Ledger) pass(valid []*Record, byHash map[string]*Record, revoked map[st
 			if it.Signer == nil {
 				continue
 			}
-			// A commit key dropped without a date is revoked from the day
-			// it was dropped: the commits it made before still count.
 			if was := current(it.Identity); was != nil {
-				for _, k := range was.CommitKeys {
-					if !slices.ContainsFunc(it.Signer.CommitKeys, func(n Key) bool { return n.Key == k.Key }) && k.Revoked == "" {
-						l.commit[k.Key] = commitKey{signer: it.Identity, revoked: r.Time.Format(time.DateOnly)}
-					}
-				}
+				l.drop(was, it.Signer.CommitKeys, it.Identity, r)
 			}
 			history[it.Identity] = append(history[it.Identity], &version{SignerKeys: *it.Signer, by: r})
 			for _, k := range it.Signer.ApprovalKeys {
@@ -347,11 +344,11 @@ func (l *Ledger) pass(valid []*Record, byHash map[string]*Record, revoked map[st
 				}
 			}
 			for _, k := range it.Signer.CommitKeys {
-				owners["use "+k.Key] = it.Identity + " commit"
-				l.commit[k.Key] = commitKey{signer: it.Identity, revoked: k.Revoked}
+				owners[commitID(k.Key)] = it.Identity + " commit"
+				l.commit[commitID(k.Key)] = commitKey{signer: it.Identity, revoked: k.Revoked}
 			}
 			for _, k := range it.Signer.ApprovalKeys {
-				owners["use "+k.Key] = it.Identity + " approval"
+				owners[k.Key] = it.Identity + " approval"
 			}
 		}
 	}
@@ -366,6 +363,19 @@ func (l *Ledger) pass(valid []*Record, byHash map[string]*Record, revoked map[st
 		}
 	}
 	return out
+}
+
+// drop revokes the commit keys was has and keep doesn't, those without a
+// date from the day r dropped them: the commits they made before count.
+func (l *Ledger) drop(was *version, keep []Key, signer string, r *Record) {
+	if was == nil {
+		return
+	}
+	for _, k := range was.CommitKeys {
+		if k.Revoked == "" && !slices.ContainsFunc(keep, func(n Key) bool { return commitID(n.Key) == commitID(k.Key) }) {
+			l.commit[commitID(k.Key)] = commitKey{signer: signer, revoked: r.Time.Format(time.DateOnly)}
+		}
+	}
 }
 
 // foundingProblem says why e can't found a ledger: it approves its own
@@ -431,11 +441,14 @@ func claimed(e *Entry, owners map[string]string) string {
 		}
 		for use, keys := range map[string][]Key{"approval": it.Signer.ApprovalKeys, "commit": it.Signer.CommitKeys} {
 			for _, k := range keys {
-				want := it.Identity + " " + use
-				if o := cmp.Or(owners["use "+k.Key], mine[k.Key]); o != "" && o != want {
+				want, id := it.Identity+" "+use, k.Key
+				if use == "commit" {
+					id = commitID(k.Key)
+				}
+				if o := cmp.Or(owners[id], mine[id]); o != "" && o != want {
 					return fmt.Sprintf("it gives %s a key already recorded for another signer or use: a key belongs to one signer and one use, ever", it.ID)
 				}
-				mine[k.Key] = want
+				mine[id] = want
 			}
 		}
 	}
@@ -539,20 +552,46 @@ func (l *Ledger) SignerNow(identity string) *SignerKeys {
 // Configuration is the entry approving the configuration now, or nil.
 func (l *Ledger) Configuration() *Record { return l.approved }
 
-// CommitKey is the signer whose commit key is key, and the day it is
-// revoked from, "" when it isn't.
-func (l *Ledger) CommitKey(key string) (signer, revoked string) {
-	k := l.commit[key]
+// commitID is a commit key however it is written, so a comment doesn't
+// make another key of it.
+func commitID(key string) string {
+	if k, err := commitsig.ParseKey(key); err == nil {
+		return k.ID
+	}
+	return key
+}
+
+// CommitKey is the signer whose commit key has the ID id, and the day it
+// is revoked from, "" when it isn't.
+func (l *Ledger) CommitKey(id string) (signer, revoked string) {
+	k := l.commit[id]
 	return k.signer, k.revoked
 }
 
-// CommitKeys are every commit key an approval recorded, sorted.
-func (l *Ledger) CommitKeys() []string {
-	var out []string
-	for k := range l.commit {
-		out = append(out, k)
+// CommitKeys are the commit keys an approval recorded, by ID; one that
+// can't be read is left out.
+func (l *Ledger) CommitKeys() []*commitsig.Key {
+	seen := map[string]bool{}
+	var out []*commitsig.Key
+	for _, r := range l.Records {
+		if !r.Counts() {
+			continue
+		}
+		for _, it := range r.Entry.Items {
+			if it.Signer == nil {
+				continue
+			}
+			for _, k := range it.Signer.CommitKeys {
+				p, err := commitsig.ParseKey(k.Key)
+				if err != nil || seen[p.ID] || l.commit[p.ID].signer == "" {
+					continue
+				}
+				seen[p.ID] = true
+				out = append(out, p)
+			}
+		}
 	}
-	slices.Sort(out)
+	slices.SortFunc(out, func(a, b *commitsig.Key) int { return strings.Compare(a.ID, b.ID) })
 	return out
 }
 

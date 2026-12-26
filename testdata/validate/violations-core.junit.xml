@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="51" failures="34" errors="0">
-  <testsuite name="built-in" tests="44" failures="34" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="55" failures="34" errors="0">
+  <testsuite name="built-in" tests="48" failures="34" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in">
       <failure type="error" message="a caption must come right after the figure, table, equation or embed it captions">cases/content-caption/content-caption-violation.md:8: error [content/caption] a caption must come right after the figure, table, equation or embed it captions (WID-0030)</failure>
       <failure type="error" message="caption: did not find expected &#39;,&#39; or &#39;]&#39;">cases/content-caption/content-caption-violation.md:16: error [content/caption] caption: did not find expected &#39;,&#39; or &#39;]&#39; (WID-0030)</failure>
@@ -44,7 +44,7 @@
       <failure type="error" message="image assets/figure.bmp: the website export does not support this format (supported: .gif, .jpeg, .jpg, .png, .svg, .webp)">cases/content-image/content-image-violation.md:12: error [content/image] image assets/figure.bmp: the website export does not support this format (supported: .gif, .jpeg, .jpg, .png, .svg, .webp) (WID-0028)</failure>
     </testcase>
     <testcase name="content/query" classname="built-in">
-      <failure type="error" message="query block: unknown operator &#34;=&#34; (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)">cases/content-query/content-query-violation.md:10: error [content/query] query block: unknown operator &#34;=&#34; (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a) (WID-0026)</failure>
+      <failure type="error" message="query block: unknown operator &#34;=&#34; (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches)">cases/content-query/content-query-violation.md:10: error [content/query] query block: unknown operator &#34;=&#34; (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches) (WID-0026)</failure>
     </testcase>
     <testcase name="content/tag" classname="built-in">
       <failure type="error" message="#setup is used twice in WID-0043 (first at cases/content-tag/content-tag-violation.md:6): tags and caption ids must be unique within an entity">cases/content-tag/content-tag-violation.md:8: error [content/tag] #setup is used twice in WID-0043 (first at cases/content-tag/content-tag-violation.md:6): tags and caption ids must be unique within an entity (WID-0043)</failure>
@@ -174,6 +174,10 @@
     <testcase name="schema/unused-type" classname="built-in">
       <system-out>schema/UnusedTypeViolation.yaml:2: warning [schema/unused-type] type UnusedTypeViolation has no entities and no links to or from it&#xA;</system-out>
     </testcase>
+    <testcase name="signature/configuration-unapproved" classname="built-in"></testcase>
+    <testcase name="signature/entry" classname="built-in"></testcase>
+    <testcase name="signature/not-counted" classname="built-in"></testcase>
+    <testcase name="signature/unsettled" classname="built-in"></testcase>
   </testsuite>
   <testsuite name="rules" tests="7" failures="0" errors="0" skipped="6">
     <testcase name="Rules_Name_Violation" classname="rules">

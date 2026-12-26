@@ -15,6 +15,7 @@ import (
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/export"
 	"github.com/dynamatt/provenance/internal/history"
+	"github.com/dynamatt/provenance/internal/ledger"
 	"github.com/dynamatt/provenance/internal/model"
 	"github.com/dynamatt/provenance/internal/problem"
 	"github.com/dynamatt/provenance/internal/query"
@@ -50,10 +51,19 @@ type Result struct {
 	// Commit is the commit At loaded, or "" for the working tree.
 	Commit string
 
-	content     *content
-	history     *History
-	historyErr  error
-	historyRead bool
+	// Ledger is the repository's signatures (DES-0040), empty when it has
+	// none; nil after Read.
+	Ledger *ledger.Ledger
+	// Unsettled are the entities whose own signatures change what they
+	// show, by ID: none of their signatures counts.
+	Unsettled []string
+
+	commitsFrom  string
+	fingerprints map[string]string // by ID, of the entities signed
+	content      *content
+	history      *History
+	historyErr   error
+	historyRead  bool
 }
 
 // Err is the first problem export stops at, or nil.
@@ -70,27 +80,29 @@ func (r *Result) Input() *export.Input {
 // failure to read the repository or to evaluate the graph, not a problem
 // with its content.
 func Load(rp *repo.Repo, skip ...string) (*Result, error) {
-	return load(rp, "", skip...)
+	return load(rp, "", "", skip...)
 }
+
+// LoadCommitsFrom is Load whose rules on commits read the history of rev
+// in place of HEAD's: the branch's own last commit, where a host checks
+// out a temporary merge of it (DES-0061).
+func LoadCommitsFrom(rp *repo.Repo, rev string) (*Result, error) { return load(rp, "", rev) }
 
 // load is Load of commit's tree, read by At, or of the working tree when
 // commit is "".
-func load(rp *repo.Repo, commit string, skip ...string) (*Result, error) {
+func load(rp *repo.Repo, commit, commitsFrom string, skip ...string) (*Result, error) {
 	res, err := Read(rp, skip...)
 	if err != nil || res.SchemaBroken {
 		return res, err
 	}
-	res.Commit = commit
+	res.Commit, res.commitsFrom = commit, commitsFrom
 	var known []*entity.Entity
 	for _, e := range res.Parsed {
 		if res.Schema.Types[e.Type] != nil {
 			known = append(known, e)
 		}
 	}
-	if res.Entities, err = model.Build(res.Schema, known); err != nil {
-		return nil, err
-	}
-	if res.Graph, err = query.NewGraphWith(res.Schema, res.Entities, res.changes); err != nil {
+	if err := res.signed(known); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -268,7 +280,7 @@ func At(rp *repo.Repo, h *history.Repo, commit string) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("commit %s: %w", history.Short(commit), err)
 	}
-	res, err := load(at, commit)
+	res, err := load(at, commit, "")
 	if err != nil {
 		return nil, err
 	}

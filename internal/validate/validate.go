@@ -38,6 +38,9 @@ type Violation struct {
 	Path string
 	// Line is 0 when the problem has no line, such as an empty file.
 	Line int
+	// Commit is the full hash of the commit the violation is about, in
+	// place of a file (DES-0061); "" for every other.
+	Commit string
 }
 
 // Report is the outcome of validating a repository.
@@ -49,6 +52,11 @@ type Report struct {
 	RulesSkipped int
 	// Rules are every rule file, in file name order, run or skipped.
 	Rules []RuleInfo
+
+	// Founding is the entry the signature ledger starts from, "" when there
+	// is none, and Founder who made it, for a reader to compare with a copy
+	// kept elsewhere (DES-0040).
+	Founding, Founder string
 
 	// For report templates: the repository's root and component, and
 	// every entity's template data by ID (nil when the schema has errors).
@@ -78,7 +86,7 @@ func (r *Report) count(s Severity) int {
 func (r *Report) add(v Violation) { r.Violations = append(r.Violations, v) }
 
 func (r *Report) sort() {
-	slices.SortFunc(r.Violations, func(a, b Violation) int {
+	slices.SortStableFunc(r.Violations, func(a, b Violation) int {
 		return cmp.Or(
 			strings.Compare(a.Path, b.Path),
 			cmp.Compare(a.Line, b.Line),
@@ -96,9 +104,15 @@ const RulesDir = "rules"
 // just the first (REQ-0038). err is an I/O error: the repository could not
 // be read.
 func Run(rp *repo.Repo, exporters *export.Registry) (*Report, error) {
+	return RunCommitsFrom(rp, exporters, "")
+}
+
+// RunCommitsFrom is Run with rules on commits reading the history of rev
+// in place of HEAD's (DES-0061).
+func RunCommitsFrom(rp *repo.Repo, exporters *export.Registry, rev string) (*Report, error) {
 	root := rp.Root
 	r := &Report{root: root, component: rp.Component}
-	res, err := load.Load(rp)
+	res, err := load.LoadCommitsFrom(rp, rev)
 	if err != nil {
 		return nil, err
 	}
@@ -122,6 +136,9 @@ func Run(rp *repo.Repo, exporters *export.Registry) (*Report, error) {
 		r.schemaChecks(res.Schema, res.Parsed)
 		r.conformance(res.Schema, res.Entities)
 		r.format(res.Schema, res.Parsed)
+		if err := r.signatures(res); err != nil {
+			return nil, err
+		}
 		if err := r.content(res.Input(), exporters); err != nil {
 			return nil, err
 		}

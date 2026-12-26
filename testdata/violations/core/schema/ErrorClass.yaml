@@ -20,7 +20,8 @@ fields:
   - name: examples
     type: list
     of: Example
-  # A check that compares the working tree with HEAD, which no committed
-  # example can show: its tests are elsewhere, and it has no examples.
-  - name: working_tree
+  # A check no committed example can show, because it compares the working
+  # tree with HEAD or judges the ledger: its tests are elsewhere, and it has
+  # no examples.
+  - name: tested_elsewhere
     type: boolean

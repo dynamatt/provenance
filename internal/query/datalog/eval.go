@@ -3,7 +3,9 @@ package datalog
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
+	"sync"
 )
 
 // Eval evaluates p over the facts in db to a fixpoint and returns a database
@@ -472,6 +474,23 @@ func finite(n float64) (Value, bool) {
 	return Number(n), true
 }
 
+// patterns are the compiled regular expressions Match has tested.
+var patterns sync.Map
+
+// pattern compiles a regular expression once; one that isn't matches
+// nothing, and what builds the program reports it.
+func pattern(src string) *regexp.Regexp {
+	if re, ok := patterns.Load(src); ok {
+		return re.(*regexp.Regexp)
+	}
+	re, err := regexp.Compile(src)
+	if err != nil {
+		re = regexp.MustCompile(`[^\s\S]`)
+	}
+	patterns.Store(src, re)
+	return re
+}
+
 func compare(op Op, l, r Value) bool {
 	switch op {
 	case Eq:
@@ -480,6 +499,8 @@ func compare(op Op, l, r Value) bool {
 		return l != r
 	case IsKind:
 		return r.Kind == Str && l.Kind.String() == r.S
+	case Match:
+		return r.Kind == Str && (l.Kind == Str || l.Kind == Commit) && pattern(r.S).MatchString(l.S)
 	}
 	c, ok := CompareValues(l, r)
 	if !ok {

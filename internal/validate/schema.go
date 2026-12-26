@@ -52,6 +52,9 @@ func declaredFields(s *schema.Schema) []declared {
 func (r *Report) schemaChecks(s *schema.Schema, entities []*entity.Entity) {
 	fields := declaredFields(s)
 	enumsUsed, recordsUsed, targeted := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	if s.Signer != nil {
+		enumsUsed[s.Signer.Meanings] = true
+	}
 	for _, d := range fields {
 		f := d.f
 		enumsUsed[f.EnumName] = true

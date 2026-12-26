@@ -54,8 +54,9 @@ func calcRel(t *schema.Type, list *schema.Field, f *schema.Field) string {
 // shape is what a formula node is: an entity of one of types, or a row of
 // list (with types holding its one entity type).
 type shape struct {
-	types []*schema.Type
-	list  *schema.Field
+	schema *schema.Schema
+	types  []*schema.Type
+	list   *schema.Field
 }
 
 func (sh shape) nodeRel() string {
@@ -134,7 +135,7 @@ func (sh shape) find(name string) (member, error) {
 		}
 	}
 	if m.field == nil && m.facet == nil {
-		if f := schema.Builtin(name); f != nil && schema.History(f) {
+		if f := sh.schema.Builtin(name); f != nil && f != schema.CodeBlocks {
 			return member{field: f, owners: sh.types}, nil
 		}
 	}
@@ -223,7 +224,7 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 		case m.facet != nil:
 			lits = append(lits, c.d.link(cur, st.Name, next))
 			keys = append(keys, next)
-			sh = shape{types: m.facet}
+			sh = shape{schema: c.cf.schema, types: m.facet}
 		case f.Kind == schema.Link || f.Kind == schema.Query:
 			lits = append(lits, c.d.link(cur, st.Name, next))
 			if f.Cardinality == "many" {
@@ -238,10 +239,16 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			if !last && len(targets) == 0 {
 				return nil, nil, ferr(ref, "%s links to no declared type", st.Name)
 			}
-			sh = shape{types: targets}
+			sh = shape{schema: c.cf.schema, types: targets}
 		case isRows:
 			if schema.History(f) && c.d != nil {
-				c.d.history = true
+				c.d.needs.history = true
+			}
+			if !last && c.d != nil {
+				c.d.needs.readsField(f, ref.Steps[i+1].Name)
+				for _, t := range st.Where {
+					c.d.needs.readsField(f, t.Field)
+				}
 			}
 			one := f.Cardinality == "one" // last_changed: one row, read as last_changed.date
 			if last {
@@ -249,7 +256,7 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			}
 			if one && !st.Each {
 				lits = append(lits, datalog.P(RelRow, cur, str(st.Name), next))
-				sh = shape{types: m.owners, list: f}
+				sh = shape{schema: c.cf.schema, types: m.owners, list: f}
 				break
 			}
 			if !st.Each {
@@ -260,7 +267,7 @@ func (c *fcomp) path(ref *RefExpr, v datalog.Term) (lits []datalog.Literal, keys
 			}
 			lits = append(lits, datalog.P(RelRow, cur, str(st.Name), next))
 			keys = append(keys, next)
-			sh = shape{types: m.owners, list: f}
+			sh = shape{schema: c.cf.schema, types: m.owners, list: f}
 			for j, t := range st.Where {
 				tests, err := c.rowTest(ref, sh, next, t, fmt.Sprintf("W%d_%d", i, j))
 				if err != nil {
@@ -609,7 +616,7 @@ func compileCalc(s *schema.Schema, d *derived) ([]*calcField, map[string]shape) 
 	for _, cf := range fields {
 		cf.rel = calcRel(cf.typ, cf.list, cf.field)
 		byRel[cf.rel] = cf
-		home := shape{types: []*schema.Type{cf.typ}, list: cf.list}
+		home := shape{schema: s, types: []*schema.Type{cf.typ}, list: cf.list}
 		expr, err := ParseFormula(cf.field.Formula)
 		if strings.TrimSpace(cf.field.Formula) == "" {
 			err = &FormulaError{Msg: "no formula"}

@@ -35,8 +35,8 @@ table.pd-list tr.pd-derived td { background: #faf8fd; }
 .pd-chip-removed { background: #fbe0dc; color: #9c2f1f; }
 .pd-chip-page, .pd-chip-derived { background: #ece4f7; color: #5b3f8f; }
 .pd-problems { border: 1px solid #e8d49a; background: #fff8e6; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
-.pd-doc ins.pd, .pd-doc .pd-field ins { background: var(--pd-ins); color: var(--pd-ins-ink); text-decoration: none; border-bottom: 2px solid var(--pd-ins-rule); }
-.pd-doc del.pd, .pd-doc .pd-field del { background: var(--pd-del); color: var(--pd-del-ink); text-decoration: line-through; text-decoration-color: var(--pd-del-rule); }
+.pd-doc ins.pd, .pd-doc .pd-field ins, .pd-lines ins { background: var(--pd-ins); color: var(--pd-ins-ink); text-decoration: none; border-bottom: 2px solid var(--pd-ins-rule); }
+.pd-doc del.pd, .pd-doc .pd-field del, .pd-lines del { background: var(--pd-del); color: var(--pd-del-ink); text-decoration: line-through; text-decoration-color: var(--pd-del-rule); }
 .pd-page { background: #fff; border: 1px solid var(--pd-rule); border-left: 5px solid var(--pd-chg); border-radius: 6px; margin: 18px 0; }
 .pd-page.pd-op-page { border-left-color: var(--pd-page); }
 .pd-page.pd-op-added { border-left-color: var(--pd-ins-rule); }
@@ -93,7 +93,12 @@ details.pd-whole > summary { cursor: pointer; font: 14px system-ui, sans-serif; 
 <div class="pd-scroll"><table class="pd-list"><thead><tr><th>File</th><th>Change</th></tr></thead><tbody>
 {{- range .Files}}
 <tr><td><code>{{.Path}}</code></td><td><span class="pd-chip pd-chip-{{.Op}}">{{.Op}}</span></td></tr>{{end}}
-</tbody></table></div>{{end}}
+</tbody></table></div>
+{{- range .Files}}{{if .Lines}}
+<details class="pd-file" open><summary><code>{{.Path}}</code></summary><pre class="pd-lines">
+{{- range .Lines}}
+{{if eq .Op "removed"}}<del>- {{.Text}}</del>{{else if eq .Op "added"}}<ins>+ {{.Text}}</ins>{{else if eq .Op "skipped"}}@ {{.Text}}{{else}}  {{.Text}}{{end}}{{end}}
+</pre></details>{{end}}{{end}}{{end}}
 {{- if .Entities}}
 <h2 class="pd-h">Changes</h2>
 <div class="pd-scroll"><table class="pd-list"><thead><tr><th>Entity</th><th>Type</th><th>Change</th><th>What changed</th></tr></thead><tbody>

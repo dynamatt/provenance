@@ -1,4 +1,4 @@
-package fingerprint
+package fingerprint_test
 
 import (
 	"maps"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dynamatt/provenance/internal/fingerprint"
 	"github.com/dynamatt/provenance/internal/load"
 	"github.com/dynamatt/provenance/internal/repo"
 )
@@ -82,7 +83,7 @@ func loadFiles(t *testing.T, files map[string]string) *load.Result {
 func print(t *testing.T, files map[string]string, id string) string {
 	t.Helper()
 	res := loadFiles(t, files)
-	fp, err := Of(res.Graph, res.Repo.Files(), res.Graph.Entity(id))
+	fp, err := fingerprint.Of(res.Graph, res.Repo.Files(), res.Graph.Entity(id))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestCanonicalBytes(t *testing.T) {
 		"schema/Part.yaml":    schemaPart,
 		"PRT/3f9a1c07b2e4.md": "---\nid: PRT-0001\ntype: Part\ntitle: Frame\nweight: 2.50\nmade_of: [PRT-0001, PRT-9999]\n---\n",
 	})
-	got, err := Canonical(res.Graph, res.Repo.Files(), res.Graph.Entity("PRT-0001"))
+	got, err := fingerprint.Canonical(res.Graph, res.Repo.Files(), res.Graph.Entity("PRT-0001"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +195,7 @@ func TestNoFingerprint(t *testing.T) {
 	files := maps.Clone(base())
 	delete(files, "assets/x.svg")
 	res := loadFiles(t, files)
-	_, err := Of(res.Graph, res.Repo.Files(), res.Graph.Entity("PRT-0001"))
+	_, err := fingerprint.Of(res.Graph, res.Repo.Files(), res.Graph.Entity("PRT-0001"))
 	if err == nil || err.Error() != "PRT-0001: image assets/x.svg does not exist" {
 		t.Errorf("got %v", err)
 	}

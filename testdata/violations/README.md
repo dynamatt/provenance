@@ -7,8 +7,8 @@ This folder shows each way one can fail.
 
 ```bash
 make build
-bin/provenance validate --path testdata/violations/core           # 77 errors, 9 warnings
-bin/provenance validate --path testdata/violations/broken-schema  # 4 errors
+bin/provenance validate --path testdata/violations/core           # 79 errors, 9 warnings
+bin/provenance validate --path testdata/violations/broken-schema  # 11 errors
 ```
 
 The expected reports are `testdata/validate/violations-core.txt` and
@@ -26,9 +26,10 @@ The expected reports are `testdata/validate/violations-core.txt` and
     - `<rule>-violation*.md` and `<rule>-clean.md` are the entity
       examples.
     - A check that compares the working tree with HEAD
-      (`content/identity-changed`) can't be shown by a committed file:
-      its class says `working_tree: true` and lists no examples, and its
-      tests are elsewhere.
+      (`content/identity-changed`) or judges the ledger (`signature/…`:
+      one signature makes the whole project a signed one) can't be shown
+      by a file here: its class says `tested_elsewhere: true` and lists no
+      examples, and its description names its tests.
   - A CSV example (`violation.csv`, `clean.csv`) is a type's source
     file, its type declared in `schema/` and named for its case
     (`schema/CsvRowViolation.yaml`).
@@ -54,7 +55,7 @@ Example paths in a class file are relative to this folder (`core/…`,
 - Each `clean` file is not reported at all.
 - Every class has at least one of each.
 - Every rule ID the code reports (`"content/…"`, `"links/…"`, `"schema/…"`,
-  `"rules/…"` in `internal/`) has a class, and every class's rule is in the
+  `"rules/…"`, `"signature/…"` in `internal/`) has a class, and every class's rule is in the
   code.
 - The whole report matches `testdata/validate/violations-*.txt`, which
   `scripts/acceptance.sh` also checks against the binary.

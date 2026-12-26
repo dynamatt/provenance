@@ -180,7 +180,7 @@
     {
       "rule": "content/query",
       "severity": "error",
-      "message": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)",
+      "message": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches)",
       "entity": "WID-0026",
       "path": "cases/content-query/content-query-violation.md",
       "line": 10

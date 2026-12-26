@@ -45,10 +45,10 @@ type errorClass struct {
 	ID       string `yaml:"id"`
 	Rule     string `yaml:"rule"`
 	Severity string `yaml:"severity"`
-	// WorkingTree marks a check that compares the working tree with
-	// HEAD, which no committed example can show.
-	WorkingTree bool `yaml:"working_tree"`
-	Examples    []struct {
+	// Elsewhere marks a check no committed example can show, because it
+	// compares the working tree with HEAD or judges the ledger.
+	Elsewhere bool `yaml:"tested_elsewhere"`
+	Examples  []struct {
 		File   string `yaml:"file"`
 		Expect string `yaml:"expect"`
 	} `yaml:"examples"`
@@ -113,9 +113,9 @@ func TestViolationsExamples(t *testing.T) {
 				}
 			}
 		}
-		if c.WorkingTree {
+		if c.Elsewhere {
 			if len(c.Examples) > 0 {
-				t.Errorf("%s (%s): a working-tree check has no committed examples", c.ID, c.Rule)
+				t.Errorf("%s (%s): a check tested elsewhere has no committed examples", c.ID, c.Rule)
 			}
 			continue
 		}
@@ -126,7 +126,7 @@ func TestViolationsExamples(t *testing.T) {
 }
 
 // ruleID matches a built-in check's ID written in the code.
-var ruleID = regexp.MustCompile(`"((?:content|links|schema|rules)/[a-z][a-z-]*)"`)
+var ruleID = regexp.MustCompile(`"((?:content|links|schema|rules|signature)/[a-z][a-z-]*)"`)
 
 // Every check in the code has an ErrorClass, and every ErrorClass is a
 // check in the code: a new check is not done until the catalogue shows it.

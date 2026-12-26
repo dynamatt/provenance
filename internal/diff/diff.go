@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/dynamatt/provenance/internal/compare"
+	"github.com/dynamatt/provenance/internal/configuration"
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/history"
 	"github.com/dynamatt/provenance/internal/load"
@@ -133,6 +134,10 @@ type Entity struct {
 type File struct {
 	Path string
 	Op   Op
+	// Lines are the lines that changed, each with its Op, among two kept
+	// lines around them, for a text file of the configuration (DES-0062);
+	// nil for any other file.
+	Lines []Line
 }
 
 // Changed reports whether anything differs.
@@ -193,6 +198,13 @@ func Compare(old, new *Side, scope map[string]bool) (*Diff, error) {
 	files, err := compareFiles(old, new)
 	if err != nil {
 		return nil, err
+	}
+	for _, f := range files {
+		if configuration.Has(f.Path) {
+			if f.Lines, err = fileLines(old.Files(), new.Files(), f); err != nil {
+				return nil, err
+			}
+		}
 	}
 	d.Files = files
 	return d, nil

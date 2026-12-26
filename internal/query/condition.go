@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -54,15 +55,18 @@ const (
 	// IsA tests an entity's type against a type and its subtypes
 	// (DES-0010): {field: type, operator: is_a, value: Evidence}.
 	IsA Operator = "is_a"
+	// Matches tests a text against a regular expression, RE2 (DES-0061).
+	Matches Operator = "matches"
 )
 
 // Operators lists every operator, in the order DES-0015 gives.
-var Operators = []Operator{Equals, NotEquals, GreaterOrEqual, LessOrEqual, GreaterThan, LessThan, Exists, Missing, NotIn, IsA}
+var Operators = []Operator{Equals, NotEquals, GreaterOrEqual, LessOrEqual, GreaterThan, LessThan, Exists, Missing, NotIn, IsA, Matches}
 
 var cmpOps = map[Operator]datalog.Op{
 	Equals: datalog.Eq, NotEquals: datalog.Eq, // not_equals is "no value equals"
 	GreaterOrEqual: datalog.Ge, LessOrEqual: datalog.Le,
 	GreaterThan: datalog.Gt, LessThan: datalog.Lt,
+	Matches: datalog.Match,
 }
 
 func validOperators() string {
@@ -319,6 +323,8 @@ func parseTest(n *yaml.Node) (*Test, error) {
 		return t, nil
 	case t.Operator == IsA && valueOf != nil:
 		return nil, errorf(valueOf, "is_a takes a type's name as value, not value_of")
+	case t.Operator == Matches && valueOf != nil:
+		return nil, errorf(valueOf, "matches takes a regular expression as value, not value_of")
 	case valueOf != nil:
 		r, err := parseRef(valueOf, "value_of")
 		if err != nil {
@@ -334,6 +340,14 @@ func parseTest(n *yaml.Node) (*Test, error) {
 	v, ok := literal(valueNode)
 	if !ok {
 		return nil, errorf(valueNode, "value must be a single value (only not_in takes a list)")
+	}
+	if t.Operator == Matches {
+		if v.Kind != datalog.Str {
+			return nil, errorf(valueNode, "matches takes a regular expression, a text")
+		}
+		if _, err := regexp.Compile(v.S); err != nil {
+			return nil, errorf(valueNode, "matches: %v", err)
+		}
 	}
 	t.Value = &Operand{Line: valueNode.Line, Literal: v}
 	return t, nil
@@ -612,8 +626,24 @@ type compiler struct {
 	// witnesses are, for each sub-query among the top-level conditions,
 	// the relations holding (entity, item) for the items it matched.
 	witnesses map[*Test][]string
-	// history is set when the condition reads changes or last_changed.
-	history bool
+	// needs are what the condition reads that the facts hold only when
+	// named.
+	needs needs
+}
+
+// need notes what the condition reads that the facts hold only when named.
+func (c *compiler) need(n needs) {
+	c.needs.add(n)
+	if c.d != nil {
+		c.d.needs.add(n)
+	}
+}
+
+// reads notes reading field name of a row of list, or of an entity.
+func (c *compiler) reads(list *schema.Field, name string) {
+	var n needs
+	n.readsField(list, name)
+	c.need(n)
 }
 
 func (c *compiler) rel(kind string) string {
@@ -623,6 +653,9 @@ func (c *compiler) rel(kind string) string {
 
 // fieldNames lists what a reference to t may name, for error messages.
 func fieldNames(t *schema.Type) string {
+	if t.Derived {
+		return subFieldNames(&schema.Field{Fields: t.Fields})
+	}
 	names := []string{"id", "type"}
 	for _, f := range t.Fields {
 		names = append(names, f.Name)
@@ -630,7 +663,7 @@ func fieldNames(t *schema.Type) string {
 	for _, f := range t.Facets {
 		names = append(names, f.Name)
 	}
-	return strings.Join(append(names, schema.CodeBlocks.Name, schema.Changes.Name, schema.LastChanged.Name), ", ")
+	return strings.Join(append(names, schema.CodeBlocks.Name, schema.Changes.Name, schema.LastChanged.Name, schema.SignaturesName), ", ")
 }
 
 func subFieldNames(list *schema.Field) string {
@@ -663,7 +696,7 @@ func classOf(s *schema.Schema, f *schema.Field) (valueClass, *schema.EnumType) {
 }
 
 // field returns the field named name of the scope's item.
-func (sc *scope) field(name string) *schema.Field {
+func (sc *scope) field(s *schema.Schema, name string) *schema.Field {
 	if sc.list != nil {
 		for _, f := range sc.list.Fields {
 			if f.Name == name {
@@ -675,7 +708,10 @@ func (sc *scope) field(name string) *schema.Field {
 	if f := sc.t.Field(name); f != nil {
 		return f
 	}
-	return schema.Builtin(name)
+	if sc.t.Derived {
+		return nil
+	}
+	return s.Builtin(name)
 }
 
 func (sc *scope) facet(name string) *schema.Facet {
@@ -713,14 +749,15 @@ func (c *compiler) resolve(r *Ref, sc *scope) (tg target, ok bool, err error) {
 	}
 	tg = target{ref: *r, at: at}
 	found := true
-	switch f := at.field(r.Field); {
-	case at.list == nil && r.Field == "id":
+	switch f := at.field(c.s, r.Field); {
+	case at.list == nil && !at.t.Derived && r.Field == "id":
 		tg.class = classID
-	case at.list == nil && r.Field == "type":
+	case at.list == nil && !at.t.Derived && r.Field == "type":
 		tg.class = classText
 	case f != nil && f.Kind == schema.List && f.Elem == nil:
 		tg.rows = true
 	case f != nil:
+		c.reads(at.list, r.Field)
 		tg.class, tg.enum = classOf(c.s, f)
 		tg.rel = RelField
 		if f.Kind == schema.Link || f.Kind == schema.Query {
@@ -775,6 +812,9 @@ func checkTest(t *Test, left target, right *target) error {
 			return fail(t.Line, "%s compares numbers, dates and text; %s is %s", t.Operator, left.ref, left.class)
 		}
 	}
+	if t.Operator == Matches && (left.class == classNumber || left.class == classBool) {
+		return fail(t.Line, "matches tests a text; %s is %s", left.ref, left.class)
+	}
 	if right != nil {
 		if right.rows {
 			return fail(t.Value.Line, "%q is a list of rows and has no single value to compare", right.ref.Field)
@@ -786,6 +826,9 @@ func checkTest(t *Test, left target, right *target) error {
 		if !comparable(left.class, right.class) {
 			return fail(t.Value.Line, "%s is %s but %s is %s", left.ref, left.class, right.ref, right.class)
 		}
+		return nil
+	}
+	if t.Operator == Matches {
 		return nil
 	}
 	values := t.In
@@ -829,10 +872,9 @@ func checkLiteral(t *Test, left target, v datalog.Value) error {
 
 // compiled is a condition compiled to a program.
 type compiled struct {
-	// history is set when the condition reads the entities' changes from
-	// git (DES-0058): the graph adds them to its facts first.
-	history bool
-	prog    *datalog.Program
+	// needs are what the graph adds to its facts first.
+	needs needs
+	prog  *datalog.Program
 	// match holds the matching entities, as a unary relation.
 	match string
 	// witnesses holds, for each sub-query among the top-level conditions,
@@ -869,6 +911,9 @@ func compile(s *schema.Schema, types []*schema.Type, cond *Condition, prefix str
 // and query fields are evaluated; d nil reads the stored facts.
 func compileWith(s *schema.Schema, d *derived, types []*schema.Type, cond *Condition, prefix string) (*compiled, error) {
 	c := &compiler{s: s, d: d, prog: &datalog.Program{}, prefix: prefix, witnesses: map[*Test][]string{}}
+	if types != nil && types[0].Name == schema.CommitsName && types[0].Derived {
+		c.need(needs{commits: true})
+	}
 	match := prefix + "match"
 	E := datalog.Var("E")
 	var names []string
@@ -891,7 +936,7 @@ func compileWith(s *schema.Schema, d *derived, types []*schema.Type, cond *Condi
 	if err := lv.check(); err != nil {
 		return nil, err
 	}
-	cp := &compiled{prog: c.prog, match: match, history: c.history}
+	cp := &compiled{prog: c.prog, match: match, needs: c.needs}
 	I := datalog.Var("I")
 	for _, t := range topSubQueries(cond) {
 		rel := c.rel("witness")
@@ -971,7 +1016,7 @@ func (c *compiler) subQuery(t *Test, sc *scope, top bool) (datalog.Literal, erro
 	item := datalog.Var(fmt.Sprintf("N%d", sc.depth()+1))
 	lname := datalog.Const(datalog.String(name))
 	var alts []*scope
-	f, facet := sc.field(name), sc.facet(name)
+	f, facet := sc.field(c.s, name), sc.facet(name)
 	kind := target{ref: t.Field, at: sc, class: classID}
 	if t.From != nil {
 		types, err := FromTypes(c.s, t.From, t.FromLine)
@@ -987,10 +1032,7 @@ func (c *compiler) subQuery(t *Test, sc *scope, top bool) (datalog.Literal, erro
 	switch {
 	case f != nil && f.Kind == schema.List && f.Elem == nil:
 		if schema.History(f) {
-			c.history = true
-			if c.d != nil {
-				c.d.history = true
-			}
+			c.need(needs{history: true})
 		}
 		if t.Transitive {
 			return datalog.Literal{}, &Error{Line: t.Field.Line, Msg: fmt.Sprintf("%q is a list of rows: transitive follows a link field or incoming facet", name)}
