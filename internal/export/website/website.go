@@ -26,6 +26,7 @@ import (
 	"github.com/dynamatt/provenance/internal/entity"
 	"github.com/dynamatt/provenance/internal/export"
 	"github.com/dynamatt/provenance/internal/history"
+	"github.com/dynamatt/provenance/internal/ledger"
 	"github.com/dynamatt/provenance/internal/markdown"
 	"github.com/dynamatt/provenance/internal/model"
 	"github.com/dynamatt/provenance/internal/query"
@@ -87,6 +88,8 @@ func (e *Exporter) run(in *export.Input, check *checker) (export.Files, error) {
 		graph:     in.Graph,
 		scope:     in.Scope,
 		git:       in.Git,
+		signed:    signedFiles(in.Ledger),
+		founding:  foundingData(in.Ledger),
 		inputs:    map[string]history.Inputs{},
 		byID:      make(map[string]*model.Entity, len(in.Entities)),
 		files:     export.Files{"style.css": ts.style},
@@ -110,6 +113,7 @@ func (e *Exporter) run(in *export.Input, check *checker) (export.Files, error) {
 		last, revs := s.git.Page(in)
 		m := s.data.ByID[ent.ID]
 		m["LastChangedSHA"], m["Revisions"] = last, revisionData(revs)
+		m["Signatures"] = signatureData(ent.ID, s.graph.Signatures(ent))
 	}
 
 	var inScope []*model.Entity
@@ -158,6 +162,10 @@ func (e *Exporter) run(in *export.Input, check *checker) (export.Files, error) {
 			last, revs := s.git.Page(in)
 			stamps = entityData{"LastChangedSHA": last, "Revisions": revisionData(revs)}
 		}
+		if stamps == nil {
+			stamps = entityData{}
+		}
+		stamps["Signatures"] = s.typePageSignatures(typ)
 		content, err := s.renderTypePage(typ)
 		if err := s.failed(err); err != nil {
 			return nil, err
@@ -209,7 +217,8 @@ type pageOut struct {
 // the layout, the type template of each entity shown in full (a path that
 // does not exist yet still counts, so adding one is a change) and the
 // named templates its queries choose, and _cite.tmpl when it cites
-// anything. When the page lists its citations, or a _cite.tmpl renders
+// anything; and the ledger's entries covering any of those entities, whose
+// signatures the page or a status it shows is from. When the page lists its citations, or a _cite.tmpl renders
 // them, the entities it cites are inputs too. The stylesheet is a
 // separate file, so it is not an input of any page.
 func (s *site) pageInputs(e *model.Entity) (history.Inputs, error) {
@@ -228,6 +237,11 @@ func (s *site) pageInputs(e *model.Entity) (history.Inputs, error) {
 	for _, id := range append(slices.Clone(deps.IDs), deps.Read...) {
 		ids[s.byID[id].Identity()] = true
 		s.schemaFiles(s.byID[id].Schema, paths)
+	}
+	for id := range ids {
+		for _, p := range s.signed[id] {
+			paths[p] = true
+		}
 	}
 	for _, id := range deps.Full {
 		paths[templatesDir+"/"+s.byID[id].Type+".tmpl"] = true
@@ -296,6 +310,33 @@ func revisionData(revs []*history.Commit) []entityData {
 	return out
 }
 
+// signatureData is an entity's signatures as template data (DES-0031).
+func signatureData(id string, sigs []query.Signature) []entityData {
+	out := []entityData{}
+	for _, g := range sigs {
+		out = append(out, entityData{"Entity": id, "Entry": g.Entry, "Signer": g.Signer, "Name": g.Name,
+			"Date": g.Date, "Time": g.Time, "Meaning": g.Meaning, "Role": g.Role, "Commit": g.Commit})
+	}
+	return out
+}
+
+func signedFiles(l *ledger.Ledger) map[string][]string {
+	if l == nil {
+		return nil
+	}
+	return l.Files()
+}
+
+// foundingData is the ledger's founding entry, for a reader to compare
+// with a copy kept elsewhere; nil with no ledger.
+func foundingData(l *ledger.Ledger) entityData {
+	if l == nil || l.Founding == nil {
+		return nil
+	}
+	e := l.Founding.Entry
+	return entityData{"Entry": l.Founding.Hash, "Signer": e.Signer.ID, "Name": e.Signer.Name}
+}
+
 func pageTitle(e *model.Entity) string {
 	if t := e.Title(); t != "" {
 		return e.ID + " " + t
@@ -312,8 +353,12 @@ type site struct {
 	graph     *query.Graph
 	scope     *export.Scope
 	git       *export.Git
-	inputs    map[string]history.Inputs // page inputs by entity ID
-	serial    int                       // numbers caption placeholders
+	// signed are the ledger's files covering each entity, by identity, and
+	// founding its founding entry as the layout sees it.
+	signed   map[string][]string
+	founding entityData
+	inputs   map[string]history.Inputs // page inputs by entity ID
+	serial   int                       // numbers caption placeholders
 	// refs are the references to tags and captions, by their placeholder's
 	// number; tags the tags and caption ids each entity writes; own the
 	// anchors of each entity's own page (references.go).
@@ -409,6 +454,11 @@ type layoutData struct {
 	ContentHash    string
 	LastChangedSHA string
 	Revisions      []entityData
+	// Signatures are those of the entity the page is about, or of every
+	// entity a type page shows; Founding the ledger's founding entry, nil
+	// with no ledger: .Entry, .Signer and .Name.
+	Signatures []entityData
+	Founding   entityData
 	// Citations are what the page cites (DES-0046), as on its entity; none
 	// on the site index.
 	Citations []entityData
@@ -424,7 +474,7 @@ type layoutData struct {
 }
 
 // page wraps content in the layout and stores it at path. stamps holds the
-// page's LastChangedSHA, Revisions and Citations.
+// page's LastChangedSHA, Revisions, Signatures and Citations.
 func (s *site) page(p *pageOut, content string) error {
 	path, root, title, stamps := p.path, p.root, p.title, p.stamps
 	ctx := &renderCtx{site: s, linkBase: root + "entities/"}
@@ -436,12 +486,13 @@ func (s *site) page(p *pageOut, content string) error {
 		return templateError(err)
 	}
 	var b bytes.Buffer
-	d := layoutData{Title: title, Root: root, Component: s.component, Content: template.HTML(content), Page: p.kind, Type: p.typ, Entity: p.about}
+	d := layoutData{Title: title, Root: root, Component: s.component, Content: template.HTML(content), Page: p.kind, Type: p.typ, Entity: p.about, Founding: s.founding}
 	if s.git != nil {
 		d.GitSHA, d.ContentHash = s.git.SHA, s.git.ContentHash
 	}
 	d.LastChangedSHA, _ = stamps["LastChangedSHA"].(string)
 	d.Revisions, _ = stamps["Revisions"].([]entityData)
+	d.Signatures, _ = stamps["Signatures"].([]entityData)
 	d.Citations, _ = stamps["Citations"].([]entityData)
 	if err := t.Execute(&b, d); err != nil {
 		return templateError(err)

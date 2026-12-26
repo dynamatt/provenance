@@ -64,6 +64,10 @@ ul.items { margin: 0; padding-left: 1.2em; }
 tr.incoming th { font-style: italic; }
 .invalid::before { content: "invalid: "; font-weight: 600; }
 
+.signatures { max-width: 960px; margin: 0 auto; padding: 0 24px 16px; }
+.signatures h2 { font-size: 1.1rem; }
+.signatures table { border-collapse: collapse; }
+.signatures td, .signatures th { padding: 2px 16px 2px 0; text-align: left; }
 .revisions { max-width: 960px; margin: 0 auto; padding: 0 24px; font-size: 0.85rem; }
 .revisions table { border-collapse: collapse; }
 .revisions td, .revisions th { padding: 2px 10px 2px 0; text-align: left; }

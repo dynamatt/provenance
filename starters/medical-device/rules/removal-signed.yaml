@@ -1,0 +1,11 @@
+# A record that was signed is removed only with approval:
+# provenance sign --removed <id>.
+severity: error
+message: "a signed record was removed, and nobody has signed the removal as approved"
+from: removed
+where:
+  field: signatures
+  where: {field: meaning, operator: equals, value: approved}
+  aggregation: {type: count}
+  operator: less_than
+  value: 1

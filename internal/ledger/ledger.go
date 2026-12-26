@@ -523,6 +523,23 @@ func (l *Ledger) Newest(identity string) *Signature {
 	return nil
 }
 
+// Files are the files of the entries covering each entity, by identity, in
+// the order made: withdrawals, and those that count no more, included.
+func (l *Ledger) Files() map[string][]string {
+	out := map[string][]string{}
+	for _, r := range l.Records {
+		if r.Entry == nil {
+			continue
+		}
+		for _, it := range r.Entry.Items {
+			if it.Identity != "" {
+				out[it.Identity] = append(out[it.Identity], r.Path())
+			}
+		}
+	}
+	return out
+}
+
 // Entities are every entity a counting entry covers, by identity, as the
 // newest names it.
 func (l *Ledger) Entities() map[string]Item {

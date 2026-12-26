@@ -71,7 +71,7 @@ func (r *Result) Err() error { return problem.First(r.Problems) }
 
 // Input is what an exporter receives.
 func (r *Result) Input() *export.Input {
-	return &export.Input{Repo: r.Repo, Schema: r.Schema, Entities: r.Entities, Graph: r.Graph, Tables: r.Tables}
+	return &export.Input{Repo: r.Repo, Schema: r.Schema, Entities: r.Entities, Graph: r.Graph, Tables: r.Tables, Ledger: r.Ledger}
 }
 
 // Load reads rp and types its entities: Read, then the typed model and

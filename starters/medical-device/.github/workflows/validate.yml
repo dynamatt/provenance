@@ -24,6 +24,9 @@ jobs:
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
+        with:
+          # Rules on commits and signatures read the whole history.
+          fetch-depth: 0
 
       - name: Install Provenance
         run: |
@@ -36,9 +39,12 @@ jobs:
           install -D -m 0755 provenance "$RUNNER_TEMP/bin/provenance" && rm provenance
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      # A pull request is checked out as a merge GitHub makes for the
+      # check; rules on commits read the branch's own instead.
       - name: Validate
         run: >-
           provenance validate
+          --commits-from "${{ github.event.pull_request.head.sha || github.sha }}"
           --output text
           --output pr-summary.md="$GITHUB_STEP_SUMMARY"
 

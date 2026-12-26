@@ -2,3 +2,18 @@
 # references. Set once, when the repository is created.
 code: @CODE@
 name: @NAME@
+
+# To sign, give the authority that dates signatures (RFC 3161), and its root
+# certificates, which check its answers offline. Only a hash is sent to it.
+#
+# timestamp:
+#   url: https://timestamp.example.com
+#   roots: |
+#     -----BEGIN CERTIFICATE-----
+#     ...
+
+# To have commit-signed check commits, name the last commit made before every
+# one was signed: a full hash, or several.
+#
+# signed_history_after:
+#   - 0123456789abcdef0123456789abcdef01234567

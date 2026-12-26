@@ -1,0 +1,15 @@
+# A record says it is approved only once someone has signed it so. The file
+# says approved first, then provenance sign signs it; editing it afterwards
+# leaves it unsigned. Ask here for more: a role, or two signers.
+severity: error
+message: "status is approved but nobody has signed this content as approved"
+from: [UserNeed, Requirement, Design, Risk, VerificationProtocol, ChangeRequest, Document]
+where:
+  - field: status
+    operator: equals
+    value: approved
+  - field: signatures
+    where: {field: meaning, operator: equals, value: approved}
+    aggregation: {type: count}
+    operator: less_than
+    value: 1
