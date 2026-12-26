@@ -98,6 +98,7 @@ def stamp(token):
     return der(info[2][1])[1][1], info[4][1].decode()  # hashedMessage, genTime
 
 def check(name, data, names, stamps):
+    data = data.replace(b"\r\n", b"\n")  # as git may write it on Windows
     if name != hashlib.sha256(data).hexdigest() + ".json":
         raise ValueError("its name is not its content's SHA-256")
     f = json.loads(data.decode())

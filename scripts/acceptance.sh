@@ -1173,6 +1173,14 @@ expect 0 '^signatures: founded by entry [0-9a-f]{64}, J\. Alvarez \(PER-0001\)$'
 mkdir "$WORK/stamps"
 expect 0 '^5 entries, 0 problems$'        python3 "$SCRIPTS_DIR/verify_ledger.py" . "$WORK/stamps"
 expect 0 '^    configuration .*\(as it is now\)$' python3 "$SCRIPTS_DIR/verify_ledger.py" .
+# A Windows checkout, with CRLF, counts the same.
+git clone -qn "file://$PWD" "$WORK/crlf"
+echo '* text=auto eol=crlf' >"$WORK/crlf/.git/info/attributes" # over .gitattributes
+git -C "$WORK/crlf" checkout -q
+expect 0 '^[1-9]'                         grep -c "$(printf '\r')" "$WORK/crlf/REQ/b8ad0486cc07.md"
+expect 0 '^5 entries, 0 problems$'        python3 "$SCRIPTS_DIR/verify_ledger.py" "$WORK/crlf"
+expect 0 '^5 entries, 0 invalid$'         sh -c "cd '$WORK/crlf' && '$PROV' sign verify"
+expect 0 '^0 errors, '                    "$PROV" validate --path "$WORK/crlf"
 STAMP=$(find "$WORK/stamps" -name '*.tst' | head -1)
 IMPRINT=$(basename "$STAMP" .tst)
 expect 0 'Verification: OK'               openssl ts -verify -digest "${IMPRINT#*-}" -in "$STAMP" -token_in -CAfile "$WORK/tsa.pem"
