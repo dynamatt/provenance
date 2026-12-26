@@ -47,7 +47,7 @@ func ParseKey(s string) (*Key, error) {
 			return nil, fmt.Errorf("not an OpenPGP public key: %w", err)
 		}
 		if len(es) != 1 {
-			return nil, fmt.Errorf("%d OpenPGP keys where one is expected", len(es))
+			return nil, fmt.Errorf("%d OpenPGP keys in one block: register each as a key of its own", len(es))
 		}
 		if es[0].PrivateKey != nil {
 			return nil, errors.New("this is a secret key: register its public half, and treat this one as leaked")
