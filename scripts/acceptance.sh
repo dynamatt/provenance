@@ -14,6 +14,10 @@ VIOLATIONS_DIR=${VIOLATIONS_DIR:?VIOLATIONS_DIR must point at testdata/violation
 
 failures=0
 
+# Commits these steps make are unsigned whatever the machine's git signs,
+# so the example's commit-signed rule reports each of them.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
+
 # The JUnit reports are checked against Jenkins' junit-10.xsd with xmllint
 # (libxml2-utils on Debian and Ubuntu).
 if ! command -v xmllint >/dev/null; then
@@ -179,7 +183,7 @@ sed -i.orig 's/^status: approved/status: draft/' REQ/c28503eae445.md
 expect 1 '' grep -q 'data-entity="REQ-0002"' _site/entities/DOC-0001.html
 mv REQ/c28503eae445.md.orig REQ/c28503eae445.md
 sed -i.orig 's/operator: equals/operator: "="/' DOC/4637e000393f.md
-expect 2 '^export: DOC/4637e000393f\.md:[0-9]+: query block: unknown operator "=" \(valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a\)$' "$PROV" export website
+expect 2 '^export: DOC/4637e000393f\.md:[0-9]+: query block: unknown operator "=" \(valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches, not_matches\)$' "$PROV" export website
 mv DOC/4637e000393f.md.orig DOC/4637e000393f.md
 
 # E1.9: calculated fields. RSK-0001's row_rating is severity × occurrence
@@ -387,7 +391,7 @@ git worktree remove --force "$WORK/worktree"
 # copy of a duplicated ID, an unknown type, a schema problem (which skips
 # the rules). Tool and usage errors exit 2. --out writes the report to a
 # file; --path validates another repository.
-expect 0 '^0 errors, 3 warnings$'          "$PROV" validate
+expect 0 '^0 errors, 4 warnings$'          "$PROV" validate
 cp REQ/c28503eae445.md REQ/copy.md
 sed -i '2s/.*/id: frequent: x/' OCC/62ae86d7cee5.md
 printf -- '---\nid: REQ-0099\ntitle: no type\n---\n' > REQ/half.md
@@ -395,21 +399,21 @@ expect 1 '^OCC/62ae86d7cee5\.md:2: error \[content/frontmatter\] invalid frontma
 expect 1 '^REQ/c28503eae445\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/copy\.md \(REQ-0002\)$' "$PROV" validate
 expect 1 '^REQ/copy\.md:2: error \[content/duplicate-id\] duplicate entity ID REQ-0002, also in REQ/c28503eae445\.md \(REQ-0002\)$' "$PROV" validate
 expect 1 '^REQ/half\.md:2: error \[content/frontmatter\] frontmatter has an id but no type, so the file is not read as an entity$' "$PROV" validate
-expect 1 '^4 errors, 3 warnings$'          "$PROV" validate
-expect 1 '^validate: 4 errors, 3 warnings$' "$PROV" validate --output text="$WORK/reports/v.txt"
-expect 0 '^4 errors, 3 warnings$'          tail -n 1 "$WORK/reports/v.txt"
+expect 1 '^4 errors, 4 warnings$'          "$PROV" validate
+expect 1 '^validate: 4 errors, 4 warnings$' "$PROV" validate --output text="$WORK/reports/v.txt"
+expect 0 '^4 errors, 4 warnings$'          tail -n 1 "$WORK/reports/v.txt"
 git checkout -q -- OCC/62ae86d7cee5.md && rm REQ/copy.md REQ/half.md
 sed -i 's/^type: Risk/type: Rsk/' RSK/b007d5274c11.md
 expect 1 '^RSK/b007d5274c11\.md:3: error \[schema/unknown-type\] type "Rsk" is not declared in schema/ ' "$PROV" validate
 git checkout -q -- RSK/b007d5274c11.md
 sed -i 's/type: ApprovalStatus/type: AprovalStatus/' schema/Requirement.yaml
 expect 1 '^schema/Requirement\.yaml:21: error \[schema/file\] field "status": unknown type "AprovalStatus"' "$PROV" validate
-expect 1 '^16 rules not run: the schema has errors$' "$PROV" validate
+expect 1 '^22 rules not run: the schema has errors$' "$PROV" validate
 git checkout -q -- schema/Requirement.yaml
 expect 2 '^validate: unknown report "xml": not a format \(text, json, junit, sarif\)' "$PROV" validate --output xml
 expect 2 '^validate: not in a Provenance repository' "$PROV" validate --path "$WORK"
 cd "$WORK"
-expect 0 '^0 errors, 3 warnings$'          "$PROV" validate --path "$EXAMPLE_DIR/REQ"
+expect 0 '^0 errors, 4 warnings$'          "$PROV" validate --path "$EXAMPLE_DIR/REQ"
 cd "$EXAMPLE_DIR"
 
 # E2.3: schema conformance. Each entity is checked against its type and
@@ -436,8 +440,9 @@ sed -i 's/^id: DES-0001/id: DES-01/' DES/8a630df71096.md
 expect 1 '^DES/8a630df71096\.md:2: error \[schema/id-format\] ID DES-01 is not DES-NNNN' "$PROV" validate
 git checkout -q -- DES/8a630df71096.md
 printf 'enum: Unused\nvalues: [a]\n' > schema/enums/Unused.yaml
-expect 0 '^schema/enums/Unused\.yaml:1: warning \[schema/unused-enum\] enum Unused is not used by any field$' "$PROV" validate
-expect 0 '^0 errors, 4 warnings$'              "$PROV" validate
+expect 1 '^schema/enums/Unused\.yaml:1: warning \[schema/unused-enum\] enum Unused is not used by any field$' "$PROV" validate
+expect 1 '^schema/enums/Unused\.yaml: error \[signature/configuration-unapproved\] added since the configuration was approved on ' "$PROV" validate
+expect 1 '^1 error, 5 warnings$'               "$PROV" validate
 rm schema/enums/Unused.yaml
 
 # E2.4: content and links. validate renders the site as export does but
@@ -453,14 +458,14 @@ expect 1 '^DOC/4637e000393f\.md:34: error \[content/image\] image assets/missing
 expect 1 '^DOC/4637e000393f\.md:52: error \[content/query\] query block: unknown operator "="' "$PROV" validate
 expect 1 '^DOC/4637e000393f\.md:65: error \[links/unresolved\] \[\[REQ-0999\]\]: no entity REQ-0999 \(DOC-0001\)$' "$PROV" validate
 expect 1 '^DOC/4637e000393f\.md:[0-9]+: error \[content/unrendered-block\] mermaid block: ' "$PROV" validate
-expect 1 '^4 errors, 3 warnings$'           "$PROV" validate
+expect 1 '^4 errors, 4 warnings$'           "$PROV" validate
 expect 2 '^export: DOC/4637e000393f\.md:52: query block: unknown operator "="' "$PROV" export website --out "$WORK/broken"
 git checkout -q -- DOC/4637e000393f.md
 sed -i 's/^  - USR-0001$/  - REQ-0002/' REQ/b8ad0486cc07.md
 expect 1 '^REQ/b8ad0486cc07\.md:10: error \[links/target-type\] implements: REQ-0002 is of type Requirement, but implements links only to UserNeed \(REQ-0001\)$' "$PROV" validate
 git checkout -q -- REQ/b8ad0486cc07.md
 printf 'x\n' > templates/spare.tmpl
-expect 0 '^templates/spare\.tmpl: warning \[content/unused-template\] named template spare is not chosen by any query block$' "$PROV" validate
+expect 1 '^templates/spare\.tmpl: warning \[content/unused-template\] named template spare is not chosen by any query block$' "$PROV" validate
 rm templates/spare.tmpl
 
 # E2.5: the grammar's sub-queries, ^name, value_of, missing and not_in.
@@ -532,7 +537,7 @@ git checkout -q -- VER
 sed -i '/^verifies:$/,+1d' VER/462bf77569d4.md
 expect 1 '^VER/462bf77569d4\.md:2: error \[protocol-verifies-requirement\] verification protocol not linked to any requirement \(VER-0002\)$' "$PROV" validate
 expect 1 '^REQ/c28503eae445\.md:2: warning \[requirement-verified\] requirement missing verification \(REQ-0002\)$' "$PROV" validate
-expect 1 '^1 error, 4 warnings$'           "$PROV" validate
+expect 1 '^2 errors, 4 warnings$'          "$PROV" validate
 git checkout -q -- VER
 sed -i 's/^order: 2/order: 2\nparent_requirement: REQ-0003/' REQ/c28503eae445.md
 expect 1 '^REQ/c28503eae445\.md:13: error \[no-requirement-decomposition-cycles\] ' "$PROV" validate
@@ -540,7 +545,7 @@ expect 1 '^REQ/e767acdaef6d\.md:10: error \[no-requirement-decomposition-cycles\
 git checkout -q -- REQ
 sed -i 's/^severity: warning/severity: fatal/' rules/requirement-verified.yaml
 expect 1 '^rules/requirement-verified\.yaml:4: error \[rules/severity\] severity is error or warning, not "fatal"$' "$PROV" validate
-expect 1 '^1 error, 2 warnings$'           "$PROV" validate
+expect 1 '^2 errors, 3 warnings$'          "$PROV" validate
 git checkout -q -- rules
 printf 'id: requirement-verified\n' >> rules/requirement-verified.yaml
 expect 1 '^rules/requirement-verified\.yaml:[0-9]+: error \[rules/unknown-key\] unknown key "id": a rule.s ID is its file name, requirement-verified$' "$PROV" validate
@@ -567,7 +572,7 @@ git checkout -q -- RSK VER
 # E2.10: report templates. validation.html, written into the exported
 # site, lists every check and rule (all passed but the REQ-0003 warning)
 # and links each violation to its entity's page; breaking VER-0002's link
-# puts its two violations in it, and in the Markdown pull-request
+# puts its three violations in it, its approval gone with the edit, and in the Markdown pull-request
 # summary. A report template that cannot render is a violation, and then
 # no output is written. One run writes every --output: the merge gate's
 # SARIF and JUnit reports, the page and the summary, and the text report
@@ -583,12 +588,12 @@ expect 0 '^### Design controls: passed$'           "$PROV" validate --output pr-
 "$PROV" validate --output validation.html >"$WORK/r2.html"
 expect 0 ''                               diff "$WORK/r1.html" "$WORK/r2.html"
 sed -i '/^verifies:$/{n;s/REQ-0002/REQ-0099/}' VER/462bf77569d4.md
-expect 1 'validate: 2 errors, 4 warnings$' "$PROV" validate --output validation.html=_site/validation.html
-expect 0 '^2$'                            sh -c "grep -o '<a class=\"ref\" href=\"entities/VER-0002\.html\"' _site/validation.html | wc -l"
+expect 1 'validate: 3 errors, 4 warnings$' "$PROV" validate --output validation.html=_site/validation.html
+expect 0 '^3$'                            sh -c "grep -o '<a class=\"ref\" href=\"entities/VER-0002\.html\"' _site/validation.html | wc -l"
 expect 0 ''                               test -f _site/entities/VER-0002.html
-expect 1 '^\| error \| `VER/462bf77569d4\.md:29` \| `links/unresolved` \| verifies: no entity REQ-0099 \|$' "$PROV" validate --output pr-summary.md
+expect 1 '^\| error \| `VER/462bf77569d4\.md:24` \| `links/unresolved` \| verifies: no entity REQ-0099 \|$' "$PROV" validate --output pr-summary.md
 mkdir "$WORK/gate"
-expect 1 '^VER/462bf77569d4\.md:29: error \[links/unresolved\] verifies: no entity REQ-0099 \(VER-0002\)$' "$PROV" validate --output text --output sarif="$WORK/gate/v.sarif" --output junit="$WORK/gate/v.xml" --output pr-summary.md="$WORK/gate/summary.md" --output validation.html="$WORK/gate/validation.html"
+expect 1 '^VER/462bf77569d4\.md:24: error \[links/unresolved\] verifies: no entity REQ-0099 \(VER-0002\)$' "$PROV" validate --output text --output sarif="$WORK/gate/v.sarif" --output junit="$WORK/gate/v.xml" --output pr-summary.md="$WORK/gate/summary.md" --output validation.html="$WORK/gate/validation.html"
 expect 0 '"ruleId": "links/unresolved"'   cat "$WORK/gate/v.sarif"
 expect 0 'validates$'                     xmllint --noout --schema "$SCHEMAS_DIR/junit-10.xsd" "$WORK/gate/v.xml"
 expect 0 '^### Design controls: failed$'  cat "$WORK/gate/summary.md"
@@ -646,8 +651,8 @@ git clone -q --depth 1 "file://$EXAMPLE_DIR" "$WORK/shallow" 2>/dev/null
 cd "$WORK/shallow"
 expect 2 '^export: the history before commit [0-9a-f]{7} was not fetched \(a shallow clone\).*fetch-depth: 0' "$PROV" export website
 expect 2 'the history before commit [0-9a-f]{7} was not fetched \(a shallow clone\).*fetch-depth: 0' "$PROV" validate --output pr-summary.md
-rm rules/evidence-current.yaml rules/approval-current.yaml rules/execution-not-in-future.yaml
-expect 0 'warnings? at `[0-9a-f]{7}`, with uncommitted changes\.$' "$PROV" validate --output pr-summary.md
+rm rules/evidence-current.yaml rules/execution-not-in-future.yaml rules/commit-*.yaml rules/signed-commit-in-history.yaml
+expect 1 'warnings? at `[0-9a-f]{7}`, with uncommitted changes\.$' "$PROV" validate --output pr-summary.md
 cd "$EXAMPLE_DIR"
 
 # E3.5: one renderer, two ways to report. A wikilink to no entity is a
@@ -678,7 +683,7 @@ PIN=$(git rev-parse HEAD)
 scramble && gitc commit -qam "Scramble REQ-0001"
 expect 0 '^$' "$PROV" fmt --check
 expect 1 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt --all --check
-expect 0 '^REQ/b8ad0486cc07\.md:2: warning \[content/format\] not in canonical form; provenance fmt rewrites it \(REQ-0001\)$' "$PROV" validate
+expect 1 '^REQ/b8ad0486cc07\.md:2: warning \[content/format\] not in canonical form; provenance fmt rewrites it \(REQ-0001\)$' "$PROV" validate
 expect 0 '^REQ/b8ad0486cc07\.md$' "$PROV" fmt --all REQ/b8ad0486cc07.md
 expect 0 '' cmp REQ/b8ad0486cc07.md "$WORK/REQ-0001.md"
 git checkout -q -- REQ/b8ad0486cc07.md
@@ -707,7 +712,7 @@ cd "$EXAMPLE_DIR"
 # E6.3: the example's three CSV files load (DES-0053): it validates with
 # its usual warning; RSK-0001's lead-fracture failure mode counts the four
 # complaints it links to, and REQ-0001 lists the anomalies that name it.
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 expect 0 '^exported website to _site$' "$PROV" export website
 expect 0 'CPL-2026-0141</a></td><td>4</td></tr>' cat _site/entities/RSK-0001.html
 expect 0 '<a class="ref" href="Anomaly\.html#BUG-1042"' cat _site/entities/REQ-0001.html
@@ -746,7 +751,7 @@ expect 0 '<h2><a href="entities/SeverityLevel\.html">Severity Level</a></h2>' ca
 # every type: git dates each row.
 PIN=$(git rev-parse HEAD)
 sed -i 's/Charger does not start/Charger will not start/' data/complaints.csv
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 gitc commit -qam "Complaints dump of 2026-10-31"
 NEW=$(git rev-parse --short=7 HEAD)
 "$PROV" export website --out "$WORK/dump" >/dev/null
@@ -780,7 +785,7 @@ sed -i 's/^## Preparation {#preparation}$/## Preparation/' VER/a1205495db8d.md
 expect 1 'VER/a1205495db8d\.md:[0-9]+: error \[links/reference\] \[\[#preparation\]\]: VER-0001 has no field, tag or caption "preparation"' "$PROV" validate
 expect 1 'DOC/adf61922525e\.md:[0-9]+: error \[links/reference\] \[\[VER-0001#preparation:long\]\]' "$PROV" validate
 cp "$WORK/VER-0001.md" VER/a1205495db8d.md
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 
 # E8.3: type inheritance (DES-0010). Evidence is abstract: VerificationEvidence
 # and ValidationEvidence extend it, inheriting its fields first, and one rule
@@ -838,7 +843,7 @@ cp "$WORK/vsr.tmpl" templates/VerificationSummaryReport.tmpl
 "$PROV" export website >/dev/null
 expect 0 '<article class="entity" id="DOC-0006".*</div><section class="report-components">' sh -c "$DOC6_FLAT"
 mv "$WORK/Document.tmpl" templates/Document.tmpl
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 
 # E8.5–E8.7: query fields (DES-0010, DES-0032). A report's scope is a
 # query in its frontmatter, here selecting components; its template shows
@@ -875,7 +880,7 @@ sed -i '/^build: BLD-0002$/d' DOC/8b5e57957cea.md
 sed -i 's/^    field: parent$/    field: id/; s/^    operator: missing$/    operator: equals\n    value: CMP-0004/' DOC/809644fa94ac.md
 expect 0 '^REQ/e767acdaef6d\.md:9: warning \[requirement-reported\] requirement is in no verification summary report \(REQ-0003\)$' "$PROV" validate
 git checkout -q -- DOC
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 
 # titlecase (DES-0030): the example's main page shows each type's name as
 # a title; the built-in main page shows names as written.
@@ -960,10 +965,10 @@ expect 0 '^no changes$'                   "$PROV" diff
 
 # E10.4: rules read what changed when, from git (DES-0058). EVD-0002 ran
 # before VER-0002 gained its steps and nothing justifies it since, so two
-# rules report it; a justification dated after the change clears both,
-# before it is committed. A change to VER-0002's steps is no change for
-# date rules until committed; committed the day after the justification,
-# it is after VER-0002's approval and EVD-0002's justification. An
+# rules report it; a justification dated after the change, and after
+# VER-0002 was signed, clears both, before it is committed. A change to
+# VER-0002's steps leaves it unapproved at once, but is no change for date
+# rules until committed; then it is after EVD-0002's justification. An
 # execution date after the commit that recorded it is reported. Commits
 # go to a clone.
 expect 0 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-current\] the protocol it executed has changed since it was run or justified \(EVD-0002\)$' "$PROV" validate
@@ -973,13 +978,13 @@ cd "$WORK/history"
 git config user.name Acceptance
 git config user.email acceptance@example.com
 at() { GIT_AUTHOR_DATE="$1T12:00:00Z" GIT_COMMITTER_DATE="$1T12:00:00Z" git commit -qam "$2"; }
-sed -i 's/^result: pass$/result: pass\njustifications:\n  - date: 2026-11-21\n    reason: The steps restate the procedure that was run./' VER/eb9a78fcdddc.md
-expect 0 '^0 errors, 1 warning$'          "$PROV" validate
-at 2026-11-21 "Justify EVD-0002"
+sed -i 's/^result: pass$/result: pass\njustifications:\n  - date: 2099-01-01\n    reason: The steps restate the procedure that was run./' VER/eb9a78fcdddc.md
+expect 0 '^0 errors, 2 warnings$'         "$PROV" validate
+at 2099-01-01 "Justify EVD-0002"
 sed -i 's/Delivered amplitude does not exceed 8 mA at any time/Delivered amplitude never exceeds 8 mA at any time/' VER/462bf77569d4.md
-expect 0 '^0 errors, 1 warning$'          "$PROV" validate
-at 2026-11-22 "Tighten VER-0002's acceptance criteria"
-expect 1 '^VER/462bf77569d4\.md:2: error \[approval-current\] the procedure or steps changed after the latest approval \(VER-0002\)$' "$PROV" validate
+expect 1 '^VER/462bf77569d4\.md:2: error \[executed-protocol-approved\] executed, but its content as it is now is not approved \(VER-0002\)$' "$PROV" validate
+expect 1 '^0$'                            sh -c "'$PROV' validate 2>/dev/null | grep -c evidence-current"
+at 2099-01-02 "Tighten VER-0002's acceptance criteria"
 expect 1 '^VER/eb9a78fcdddc\.md:14: warning \[evidence-current\] ' "$PROV" validate
 git reset -q --hard HEAD~1
 sed -i 's/^execution_date: 2026-08-04$/execution_date: 2027-01-04/' VER/8ea3a2d9d737.md
@@ -1005,10 +1010,10 @@ cd "$EXAMPLE_DIR"
 git clone -q "file://$EXAMPLE_DIR" "$WORK/worktrees" 2>/dev/null
 cd "$WORK/worktrees"
 git worktree add -q .claude/worktrees/wt
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 expect 0 '' "$PROV" fmt --all --check
 cd .claude/worktrees/wt
-expect 0 '^0 errors, 3 warnings$' "$PROV" validate
+expect 0 '^0 errors, 4 warnings$' "$PROV" validate
 cd "$EXAMPLE_DIR"
 
 # .component's ignore: names folders Provenance does not read (DES-0005).
@@ -1022,7 +1027,8 @@ printf -- '---\nid: [\n---\n' >drafts/old/broken.md
 expect 1 '^drafts/b8ad0486cc07\.md:[0-9]+: error \[content/duplicate-id\] '  "$PROV" validate
 expect 1 'drafts/old/broken\.md'                                          "$PROV" fmt --all --check
 printf 'ignore:\n  - drafts/\n' >>.component
-expect 0 '^0 errors, 3 warnings$'   "$PROV" validate
+expect 1 '^\.component: error \[signature/configuration-unapproved\] changed since ' "$PROV" validate
+expect 1 '^1 error, 4 warnings$'    "$PROV" validate
 expect 0 ''                         "$PROV" fmt --all --check
 expect 0 '^exported website to _site$' "$PROV" export website
 expect 1 ''                         test -e _site/entities/broken.html
@@ -1034,7 +1040,7 @@ cd "$EXAMPLE_DIR"
 # next requirement named by twelve hex digits; fmt names a file written
 # by hand by its contents, and a committed file named by its ID by that
 # name's identity, which doesn't change; renaming a file by hand is a
-# warning.
+# warning, and an error for a signed entity, which is then gone.
 git clone -q "file://$EXAMPLE_DIR" "$WORK/identity" 2>/dev/null
 cd "$WORK/identity"
 git config user.name Ann && git config user.email ann@example.com
@@ -1053,7 +1059,8 @@ ID99=$(printf 'provenance-identity-v1\0REQ-0099' | sha256sum | cut -c1-12)
 expect 0 "^REQ/REQ-0099\.md → REQ/$ID99\.md\$" "$PROV" fmt --all
 gitc reset -q --hard HEAD~1 && git clean -qfd REQ
 git mv REQ/b8ad0486cc07.md REQ/pump.md
-expect 0 '^REQ/pump\.md:2: warning \[content/identity-changed\] ' "$PROV" validate
+expect 1 'error \[removal-signed\] .* \(REQ-0001\)$' "$PROV" validate
+expect 1 '^REQ/pump\.md:2: warning \[content/identity-changed\] ' "$PROV" validate
 gitc reset -q --hard
 
 # rename rewrites the references in place and stops at what needs a
@@ -1064,10 +1071,10 @@ expect 1 '^  data/anomalies\.csv:2: '           "$PROV" rename REQ-0003 --next -
 expect 0 '' test -z "$(git status --short)"
 expect 0 '^VER-0002 → VER-0003: 6 places in 5 files$' "$PROV" rename VER-0002 --next --skip-text
 expect 0 '^VER-0003  VerificationProtocol  renamed from VER-0002$' "$PROV" diff
-expect 0 '^0 errors, 3 warnings$'       "$PROV" validate
+expect 0 '^0 errors, 4 warnings$'       "$PROV" validate
 gitc commit -qam "Rename VER-0002"
-expect 0 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-current\] ' "$PROV" validate
-expect 0 '^0 errors, 3 warnings$'       "$PROV" validate
+expect 1 '^VER/eb9a78fcdddc\.md:11: warning \[evidence-current\] ' "$PROV" validate
+expect 1 '^1 error, 4 warnings$'        "$PROV" validate
 gitc reset -q --hard HEAD~1
 
 # Two branches each add REQ-0004 and a link to it. Before the merge the
@@ -1122,6 +1129,116 @@ expect 1 'SHA256SUMS: bad signature: the signature does not match the file$' "$P
 rm "$ART/SHA256SUMS.minisig"
 expect 1 'no signature .*SHA256SUMS\.minisig beside the manifest' "$PROV" verify artifact --manifest "$ART/SHA256SUMS" --key "$ARTKEY"
 expect 2 '--signature goes with --manifest' "$PROV" verify artifact --signature x
+
+# E13: electronic signatures (DES-0039–0041, DES-0060–0062). A clone names a
+# timestamp authority of its own, so nothing needs the network, and the
+# example's script signs it anew; every step above reads the example's
+# committed ledger, dated by a real authority.
+(cd "$SCRIPTS_DIR/.." && go build -o "$WORK/" ./tools/testtsa ./tools/testsshsign)
+"$WORK/testtsa" -root "$WORK/tsa.pem" -url "$WORK/tsa.url" &
+TSA=$!
+trap 'kill "$TSA" 2>/dev/null; rm -rf "$WORK"' EXIT
+for _ in $(seq 100); do [ -s "$WORK/tsa.url" ] && break; sleep 0.1; done
+git clone -q "file://$EXAMPLE_DIR" "$WORK/signed" 2>/dev/null
+cd "$WORK/signed"
+git config user.name Claude && git config user.email noreply@example.com
+START=$(git rev-parse HEAD)
+sed -i '/^timestamp:$/,/END CERTIFICATE/d; s/^  - [0-9a-f]\{40\}$/  - '"$START"'/' .component
+{ printf 'timestamp:\n  url: %s\n  roots: |\n' "$(cat "$WORK/tsa.url")"; sed 's/^/    /' "$WORK/tsa.pem"; } >>.component
+# A ledger can't be moved to another authority: this one starts afresh.
+git rm -qr --ignore-unmatch .signatures
+# The commits are signed as the example's agent, with a key made for this
+# run.
+echo acceptance >"$WORK/commit"
+sed -i "s#^  - key: ssh-ed25519 .*#  - key: $("$WORK/testsshsign" -public "$WORK/commit")#" PER/294bf947e6e4.md
+git config gpg.format ssh && git config gpg.ssh.program "$WORK/testsshsign" && git config user.signingkey "$WORK/commit"
+MODEL='Co-Authored-By: Claude Test <noreply@anthropic.com>'
+signed() { git -c commit.gpgsign=true commit -q "$@" -m "$MODEL"; }
+unset GIT_CONFIG_COUNT
+git config commit.gpgsign false
+git add -A && signed -m "Another authority"
+cp tools/signing/*.json "$WORK/"
+sign() { # <key> <args...>
+	local key=$1
+	shift
+	echo 'neuropulse example' | "$PROV" sign "$@" --key "$WORK/$key.json"
+}
+expect 1 'the first signature approves its own signer|does not hold the role' sign natarajan REQ-0001 --meaning approved --role quality
+expect 0 '^5 entries, 0 invalid$'         env PROV="$PROV" tools/signing/sign.sh
+git add -A && signed -m "Sign"
+expect 0 '^0 errors, 4 warnings$'         "$PROV" validate
+expect 0 '^signatures: founded by entry [0-9a-f]{64}, J\. Alvarez \(PER-0001\)$' "$PROV" validate
+# The site shows who signed, and is the same twice.
+"$PROV" export website --out "$WORK/s1" >/dev/null && "$PROV" export website --out "$WORK/s2" >/dev/null
+expect 0 ''                               diff -r "$WORK/s1" "$WORK/s2"
+expect 0 '<tr><td>Priya Natarajan</td><td>approved</td><td>verification</td><td>[0-9-]{10} [0-9:]{8} UTC</td></tr>' cat "$WORK/s1/entities/VER-0001.html"
+# An edit makes a protocol a draft. What changed is shown before it is
+# signed again, and one role's signature isn't enough.
+sed -i 's/hold for 30$/hold for 60/' VER/462bf77569d4.md
+expect 1 'VER-0002 .*has uncommitted changes: commit them, then sign' sign natarajan VER-0002 --meaning approved --role verification
+signed -am "Hold for longer"
+expect 1 '^VER/462bf77569d4\.md:2: error \[executed-protocol-approved\] ' "$PROV" validate
+expect 0 '^  VER-0002: content changed$'  "$PROV" sign verify VER-0002
+expect 1 'does not hold the role quality' sign natarajan VER-0002 --meaning approved --role quality
+expect 2 'passphrase'                     sh -c "echo wrong | '$PROV' sign VER-0002 --meaning approved --role quality --key '$WORK/alvarez.json'"
+expect 0 'hold for \[-30-\] \{\+60\+\} seconds' sign natarajan VER-0002 --meaning approved --role verification
+expect 1 '^VER/462bf77569d4\.md:2: error \[executed-protocol-approved\] ' "$PROV" validate
+expect 0 '^left unsigned, because this signature changes what it shows: DOC-0004, DOC-0005; ' sign alvarez --changed-since HEAD~1 --meaning approved --role quality
+git add -A && signed -m "Approve VER-0002"
+expect 0 '^0 errors, 4 warnings$'         "$PROV" validate
+# A withdrawal takes one entity's approval back and leaves the rest.
+ENTRY=$("$PROV" sign verify VER-0001 --json | grep -o '"entry": "[0-9a-f]*' | tail -1 | cut -d'"' -f4)
+expect 0 '^signed: \.signatures/'         sign alvarez VER-0001 --withdraw "$ENTRY"
+expect 1 '^VER/a1205495db8d\.md:2: error \[executed-protocol-approved\] ' "$PROV" validate
+expect 0 '^  VER-0001: withdrawn$'        "$PROV" sign verify
+git clean -qfd .signatures
+# The configuration: an edit is reported, and diff shows its lines.
+sed -i 's/, "approved", "draft")/, "approved", "approved")/' schema/VerificationProtocol.yaml
+expect 1 '^schema/VerificationProtocol\.yaml: error \[signature/configuration-unapproved\] changed since ' "$PROV" validate
+expect 0 '^  \+ .*"approved", "approved"\)' "$PROV" diff
+expect 1 'does not hold the role configuration|uncommitted changes' sign natarajan --configuration
+git checkout -q -- schema
+# Removing a signed record needs approval.
+git rm -q REQ/b8ad0486cc07.md && signed -m "Remove REQ-0001"
+expect 1 'error \[removal-signed\] .* \(REQ-0001\)$' "$PROV" validate
+expect 0 '^signed: \.signatures/'         sign alvarez --removed REQ-0001 --meaning approved --role quality
+expect 1 '^0$'                            sh -c "'$PROV' validate 2>/dev/null | grep -c removal-signed"
+git clean -qfd .signatures && git reset -q --hard HEAD~1
+# An unsigned commit is reported by its hash, and so is each commit of a
+# false history merged in, however it is dated. --commits-from leaves out
+# the merge a host makes to test a pull request.
+BRANCH=$(git rev-parse HEAD)
+git commit -q --allow-empty -m "Nobody signed this"
+BAD=$(git rev-parse HEAD)
+expect 1 "^commit ${BAD:0:12}: error \\[commit-signed\\] commit is not signed by an approved signer\$" "$PROV" validate
+expect 1 "\"commit\": \"$BAD\""           "$PROV" validate --output json
+expect 0 '^0 errors, 4 warnings$'         "$PROV" validate --commits-from "$BRANCH"
+git reset -q --hard "$BRANCH"
+FALSE=$(GIT_AUTHOR_DATE=2020-01-01T00:00:00Z GIT_COMMITTER_DATE=2020-01-01T00:00:00Z git commit-tree "HEAD^{tree}" -m "A history that never was")
+git -c commit.gpgsign=true merge -q --allow-unrelated-histories -s ours -m "Merge
+
+$MODEL" "$FALSE"
+expect 1 "^commit ${FALSE:0:12}: error \\[commit-signed\\] " "$PROV" validate
+expect 1 '^1 error, 4 warnings$'          "$PROV" validate
+git reset -q --hard "$BRANCH"
+# A squash after signing keeps every approval, and is reported.
+git reset -q --hard "$(git commit-tree "HEAD^{tree}" -p "$START" -m "Squashed")"
+expect 1 'error \[signed-commit-in-history\] ' "$PROV" validate
+expect 1 '^0$'                            sh -c "'$PROV' validate 2>/dev/null | grep -c executed-protocol-approved"
+git reset -q --hard "$BRANCH"
+# An entry deleted that another follows, or edited, is invalid.
+FIRST=$("$PROV" sign verify PER-0001 --json | grep -o '"entry": "[0-9a-f]*' | head -1 | cut -d'"' -f4)
+rm ".signatures/$FIRST.json"
+expect 1 'is missing: an entry was deleted' "$PROV" sign verify
+git checkout -q -- .signatures
+sed -i 's/"role":"quality"/"role":"configuration"/' ".signatures/$ENTRY.json"
+expect 1 'INVALID'                        "$PROV" sign verify
+expect 1 'error \[signature/entry\] '     "$PROV" validate
+git checkout -q -- .signatures
+# A key is made outside any repository only.
+expect 2 'inside a git repository'        sh -c "printf 'a\na\n' | '$PROV' sign keygen --out key.json"
+expect 0 '^ed25519:[A-Za-z0-9+/]{43}=$'   sh -c "printf 'a\na\n' | '$PROV' sign keygen --out '$WORK/new.json'"
+cd "$EXAMPLE_DIR"
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures acceptance step(s) failed"

@@ -18,6 +18,7 @@ import (
 	"github.com/dynamatt/provenance/internal/ledger"
 	"github.com/dynamatt/provenance/internal/load"
 	"github.com/dynamatt/provenance/internal/model"
+	"github.com/dynamatt/provenance/internal/query"
 	"github.com/dynamatt/provenance/internal/repo"
 	"github.com/dynamatt/provenance/internal/schema"
 )
@@ -418,15 +419,52 @@ func (p *Project) item(m *model.Entity) (*ledger.Item, error) {
 // Seal signs e with key, timestamps it, and checks that it counts and that
 // each entity it covers then has its signature. It returns the file to
 // write, as a repository path.
-func (p *Project) Seal(e *ledger.Entry, key ed25519.PrivateKey, stamp ledger.Stamper) (path string, data []byte, err error) {
+//
+// An entity can show what another's approval decides, such as a document
+// listing what is approved, and signing both changes it, so its signature
+// wouldn't hold. With partial, for a set the signer didn't name one by one,
+// such entities are left out, named in left, for a signature of their own
+// afterwards; without it they refuse the whole.
+func (p *Project) Seal(e *ledger.Entry, key ed25519.PrivateKey, stamp ledger.Stamper, partial bool) (path string, data []byte, left []string, err error) {
+	for {
+		path, data, changed, own, err := p.seal(e, key, stamp)
+		if err != nil || len(changed) == 0 {
+			return path, data, left, err
+		}
+		if len(own) > 0 && !partial {
+			return "", nil, nil, refuse("signing %s changes what it shows, so the signature would not count, and wasn't written: have its queries read no value that depends on its signatures", own[0])
+		}
+		var ids []string
+		rest := *e
+		rest.Items = nil
+		for _, it := range e.Items {
+			if changed[it.Identity] {
+				ids = append(ids, it.ID)
+			} else {
+				rest.Items = append(rest.Items, it)
+			}
+		}
+		if !partial || len(rest.Items) == 0 {
+			return "", nil, nil, refuse("signing the rest changes what %s shows, so the signature would not count, and wasn't written: sign it by itself afterwards", strings.Join(ids, ", "))
+		}
+		left = append(left, ids...)
+		e = &rest
+	}
+}
+
+// seal is Seal of exactly e: changed are the entities, by identity, the
+// signature leaves without it, and own the IDs of those that read their own
+// signatures, which none can hold on.
+func (p *Project) seal(e *ledger.Entry, key ed25519.PrivateKey, stamp ledger.Stamper) (path string, data []byte, changed map[string]bool, own []string, err error) {
+	fail := func(err error) (string, []byte, map[string]bool, []string, error) { return "", nil, nil, nil, err }
 	name, data, err := ledger.Seal(*e, key, stamp)
 	if err != nil {
-		return "", nil, err
+		return fail(err)
 	}
 	path = ledger.Dir + "/" + name
 	l, err := ledger.Read(with{p.Work.Repo.Files(), path, data}, p.repo.Component.Code, load.StampChecker(p.repo.Component))
 	if err != nil {
-		return "", nil, err
+		return fail(err)
 	}
 	var rec *ledger.Record
 	for _, r := range l.Records {
@@ -436,31 +474,31 @@ func (p *Project) Seal(e *ledger.Entry, key ed25519.PrivateKey, stamp ledger.Sta
 	}
 	switch {
 	case rec.Invalid != "":
-		return "", nil, refuse("the entry made is not valid, and wasn't written: %s", rec.Invalid)
+		return fail(refuse("the entry made is not valid, and wasn't written: %s", rec.Invalid))
 	case rec.Discounted != "":
-		return "", nil, refuse("the entry made would not count, and wasn't written: %s", rec.Discounted)
+		return fail(refuse("the entry made would not count, and wasn't written: %s", rec.Discounted))
 	}
 	if e.Withdraws != "" || e.Items[0].Configuration != "" {
-		return path, data, nil
+		return path, data, nil, nil, nil
 	}
 	after, err := p.Head.WithLedger(l)
 	if err != nil {
-		return "", nil, err
+		return fail(err)
 	}
+	changed = map[string]bool{}
 	for _, it := range e.Items {
 		if it.Fingerprint == ledger.Removed {
 			continue
 		}
 		m := find(after, it.Identity)
-		counts := false
-		for _, s := range after.Graph.Signatures(m) {
-			counts = counts || s.Entry == rec.Hash
-		}
-		if !counts {
-			return "", nil, refuse("signing %s changes what it shows, so the signature would not count, and wasn't written: have its queries read no value that depends on its signatures", it.ID)
+		if !slices.ContainsFunc(after.Graph.Signatures(m), func(s query.Signature) bool { return s.Entry == rec.Hash }) {
+			changed[it.Identity] = true
+			if slices.Contains(after.Unsettled, m.ID) {
+				own = append(own, it.ID)
+			}
 		}
 	}
-	return path, data, nil
+	return path, data, changed, own, nil
 }
 
 // with is files with one more: the entry not yet written.

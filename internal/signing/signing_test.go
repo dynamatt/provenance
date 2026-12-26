@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,8 @@ type project struct {
 	// with signs the commits; author, when set, wrote them.
 	with   commitsigtest.Signer
 	author string
+	// left are what the last signature left out.
+	left []string
 }
 
 func key(name string) ed25519.PrivateKey {
@@ -157,7 +160,8 @@ func (p *project) try(who string, req signing.Request) (path, review string, err
 		p.t.Fatal(err)
 	}
 	p.day = p.day.Add(time.Hour)
-	path, data, err := sp.Seal(e, key(who), func(imprint []byte) ([]byte, error) { return p.tsa.Token(imprint, p.day, nil) })
+	path, data, left, err := sp.Seal(e, key(who), func(imprint []byte) ([]byte, error) { return p.tsa.Token(imprint, p.day, nil) }, req.All || req.ChangedSince != "")
+	p.left = left
 	if err != nil {
 		return "", b.String(), err
 	}
@@ -369,6 +373,18 @@ func TestQueriesOverStatus(t *testing.T) {
 	p.sign("bob", approve("engineering", "DOC-0001"))
 	p.status("DOC-0001", "approved")
 	p.refused("bob", approve("engineering", "DOC-0002"), "signing DOC-0002 changes what it shows")
+
+	// Signing both a requirement and the document listing it changes the
+	// document: named, it is refused; in a set, it is left for afterwards.
+	p.refused("bob", approve("engineering", "REQ-0002", "DOC-0001"), "signing the rest changes what DOC-0001 shows")
+	p.sign("bob", signing.Request{All: true, Meaning: "approved", Role: "engineering"})
+	if !slices.Equal(p.left, []string{"DOC-0001", "DOC-0002"}) {
+		t.Errorf("left out %q", p.left)
+	}
+	p.status("REQ-0002", "approved")
+	p.status("DOC-0001", "draft")
+	p.sign("bob", approve("engineering", "DOC-0001"))
+	p.status("DOC-0001", "approved")
 }
 
 func TestTampering(t *testing.T) {

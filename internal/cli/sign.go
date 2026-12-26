@@ -126,13 +126,13 @@ func sign(c *cobra.Command, req signing.Request) error {
 		return err
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
-	file, data, err := p.Seal(e, key, func(imprint []byte) ([]byte, error) {
+	file, data, left, err := p.Seal(e, key, func(imprint []byte) ([]byte, error) {
 		token, err := timestamp.Request(client, ts.URL, imprint, roots)
 		if err != nil {
 			return nil, fmt.Errorf("timestamp from %s: %w", ts.URL, err)
 		}
 		return token, nil
-	})
+	}, req.All || req.ChangedSince != "")
 	if err != nil {
 		return err
 	}
@@ -142,6 +142,9 @@ func sign(c *cobra.Command, req signing.Request) error {
 	}
 	if err := os.WriteFile(full, data, 0o644); err != nil {
 		return err
+	}
+	if len(left) > 0 {
+		fmt.Fprintf(out, "left unsigned, because this signature changes what it shows: %s; sign that once this is committed\n", strings.Join(left, ", "))
 	}
 	fmt.Fprintf(out, "signed: %s\ncommit it for the signature to count for everyone\n", file)
 	return nil
