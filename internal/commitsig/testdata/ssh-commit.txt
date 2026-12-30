@@ -1,0 +1,15 @@
+tree 40b42aabc2e3acb002216d1d2fd32054ad1bca3b
+parent f359fd4229684a37a53f34f6baa34270dd33328b
+author Claude <noreply@anthropic.com> 1798246623 +0000
+committer Claude <noreply@anthropic.com> 1798246623 +0000
+gpgsig -----BEGIN SSH SIGNATURE-----
+ U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgrLzsfFISF4by8Q+FKz27YpkK1USsBB+m
+ amu1QkJnbDsAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5AAAAQNbBq065
+ NaHP2AL+PZ2NZhB4+MdrAM+8xVqgip5pkaWdc4Obee+vLbbeUASraRY0k4PeH745T+O5fb4SWcZc
+ wAg=
+ -----END SSH SIGNATURE-----
+
+E13.4–E13.6: ledger entries and judging, approval key files, RFC 3161 timestamps
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Dc6nXpuBnX7gViPTDbWESw

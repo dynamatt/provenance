@@ -95,7 +95,7 @@ func historyGraph(t *testing.T, h History) (*Graph, *int) {
 		counted = func() (*history.EntityHistory, error) { reads++; return h() }
 	}
 	s, entities := loadWith(t, historySchema, historyEntities)
-	g, err := NewGraphWith(s, entities, counted)
+	g, err := NewGraphWith(s, entities, Sources{History: counted})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ where:
 func TestHistoryReadOnlyWhenNamed(t *testing.T) {
 	s, entities := loadWith(t, map[string]string{"schema/Evidence.yaml": strings.Replace(historySchema["schema/Evidence.yaml"], "  - {name: mixed, type: calculated, formula: \"MAX(executed, 3)\"}\n", "", 1)},
 		map[string]string{"EVD-0002.md": "---\nid: EVD-0002\ntype: Evidence\ntitle: Valve run\nexecuted: 2026-11-02\n---\n"})
-	plain, err := NewGraphWith(s, entities, func() (*history.EntityHistory, error) { return nil, errors.New("must not be read") })
+	plain, err := NewGraphWith(s, entities, Sources{History: func() (*history.EntityHistory, error) { return nil, errors.New("must not be read") }})
 	if err != nil {
 		t.Fatalf("a graph whose formulas don't name history read it: %v", err)
 	}

@@ -54,6 +54,9 @@ func TestEveryRelrefResolvesToAGeneratedPage(t *testing.T) {
 	re := regexp.MustCompile(`relref "([^"]+)"`)
 	for file, content := range pages {
 		for _, m := range re.FindAllStringSubmatch(content, -1) {
+			if strings.HasPrefix(m[1], "docs/") {
+				continue // the site's own page; Hugo's build fails on one that is gone
+			}
 			if _, ok := pages[m[1]]; !ok {
 				t.Errorf("%s links to missing page %s", file, m[1])
 			}

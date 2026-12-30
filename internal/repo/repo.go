@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -30,6 +31,19 @@ type Component struct {
 	// their files, and history leaves their changes out. Slash-separated
 	// and relative to the repository root, cleaned: "drafts/" is "drafts".
 	Ignore []string `yaml:"ignore"`
+	// SignedHistoryAfter are the commits the project's signed history
+	// starts after, full hashes: from: commits selects those they don't
+	// reach (DES-0061).
+	SignedHistoryAfter []string `yaml:"signed_history_after"`
+	// Timestamp is the authority signatures are timestamped by (DES-0040).
+	Timestamp Timestamp `yaml:"timestamp"`
+}
+
+// Timestamp is a timestamp authority: where to ask it, and the root
+// certificates, in PEM, its timestamps are checked against.
+type Timestamp struct {
+	URL   string `yaml:"url"`
+	Roots string `yaml:"roots"`
 }
 
 // Ignored reports whether p, slash-separated and relative to the
@@ -168,8 +182,16 @@ func parseComponent(data []byte) (Component, error) {
 		return c, fmt.Errorf("%s: %w", ComponentFile, err)
 	}
 	c.Ignore = ignore
+	for _, h := range c.SignedHistoryAfter {
+		if !fullHash.MatchString(h) {
+			return c, fmt.Errorf("%s:%d: signed_history_after: %q is not a commit's full hash, 40 hex digits, as git rev-parse prints it", ComponentFile, keyLine(doc.Content[0], "signed_history_after"), h)
+		}
+	}
 	return c, nil
 }
+
+// fullHash is a commit named in full.
+var fullHash = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 // cleanIgnore cleans and sorts ignore's folders: each a folder inside the
 // repository, written relative to its root with slashes.

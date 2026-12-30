@@ -352,6 +352,15 @@
               }
             },
             {
+              "id": "schema/signs",
+              "shortDescription": {
+                "text": "What a role may sign, given by a query that cannot run"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "schema/unknown-field",
               "shortDescription": {
                 "text": "A frontmatter key the type does not have"
@@ -403,6 +412,42 @@
               },
               "defaultConfiguration": {
                 "level": "warning"
+              }
+            },
+            {
+              "id": "signature/configuration-unapproved",
+              "shortDescription": {
+                "text": "A schema, rule or template changed since it was approved"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/entry",
+              "shortDescription": {
+                "text": "A signature that is not valid"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "signature/not-counted",
+              "shortDescription": {
+                "text": "A signature its signer could not make"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "signature/unsettled",
+              "shortDescription": {
+                "text": "An entity whose own signatures change what it shows"
+              },
+              "defaultConfiguration": {
+                "level": "error"
               }
             },
             {
@@ -988,7 +1033,7 @@
           "ruleIndex": 11,
           "level": "error",
           "message": {
-            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a)"
+            "text": "query block: unknown operator \"=\" (valid operators: equals, not_equals, greater_or_equal, less_or_equal, greater_than, less_than, exists, missing, not_in, is_a, matches, not_matches)"
           },
           "locations": [
             {
@@ -1993,7 +2038,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 38,
+          "ruleIndex": 39,
           "level": "error",
           "message": {
             "text": "notes is the Markdown body below the frontmatter, not a frontmatter field"
@@ -2017,7 +2062,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 38,
+          "ruleIndex": 39,
           "level": "error",
           "message": {
             "text": "Widget has no field \"colour\" (fields: title, status, due, weight, tags, steps, parent, uses)"
@@ -2041,7 +2086,7 @@
         },
         {
           "ruleId": "schema/unknown-field",
-          "ruleIndex": 38,
+          "ruleIndex": 39,
           "level": "error",
           "message": {
             "text": "used_by is derived from Widget.uses, set on the linking entity; a Widget does not store it"
@@ -2065,7 +2110,7 @@
         },
         {
           "ruleId": "schema/unknown-type",
-          "ruleIndex": 40,
+          "ruleIndex": 41,
           "level": "error",
           "message": {
             "text": "type \"Gadget\" is not declared in schema/ (declared: AbstractPart, BrokenTemplate, ConcretePart, CsvColumnClean, CsvColumnViolation, CsvEnumViolation, CsvIdViolation, CsvLinkViolation, CsvRowClean, CsvRowViolation, CsvValueViolation, DuplicatePrefixA, DuplicatePrefixB, ErrorClass, FormulaClean, FormulaViolation, IdFormatClean, LinkTargetClean, LinkTargetViolation, ManualIdLevel, NoPrefix, QueryReport, UnknownKeyClean, UnknownKeyViolation, UnusedTypeClean, UnusedTypeViolation, Widget, WidgetVariant)"
@@ -2317,7 +2362,7 @@
         },
         {
           "ruleId": "schema/unknown-key",
-          "ruleIndex": 39,
+          "ruleIndex": 40,
           "level": "error",
           "message": {
             "text": "field \"status\": unknown key \"default\": fields have no defaults; a field that must have a value says required: true"
@@ -2338,7 +2383,7 @@
         },
         {
           "ruleId": "schema/unused-type",
-          "ruleIndex": 43,
+          "ruleIndex": 44,
           "level": "warning",
           "message": {
             "text": "type UnusedTypeViolation has no entities and no links to or from it"
@@ -2359,7 +2404,7 @@
         },
         {
           "ruleId": "schema/unknown-key",
-          "ruleIndex": 39,
+          "ruleIndex": 40,
           "level": "error",
           "message": {
             "text": "enum Colour: unknown key \"shade\" (expected enum, values)"
@@ -2380,7 +2425,7 @@
         },
         {
           "ruleId": "schema/unused-enum",
-          "ruleIndex": 41,
+          "ruleIndex": 42,
           "level": "warning",
           "message": {
             "text": "enum UnusedEnum is not used by any field"
@@ -2401,7 +2446,7 @@
         },
         {
           "ruleId": "schema/unused-record",
-          "ruleIndex": 42,
+          "ruleIndex": 43,
           "level": "warning",
           "message": {
             "text": "record UnusedRecord is not used by any list"

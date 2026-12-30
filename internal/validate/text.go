@@ -9,7 +9,9 @@ import (
 //
 //	path:line: severity [rule] message (ENTITY-ID)
 //
-// then a line when rules were skipped, then the summary.
+// then a line when rules were skipped, one naming the entry the signature
+// ledger starts from, then the summary. A violation about a commit has the
+// commit in place of the path.
 func (r *Report) WriteText(w io.Writer) error {
 	for _, v := range r.Violations {
 		if _, err := fmt.Fprintln(w, textLine(v)); err != nil {
@@ -18,6 +20,11 @@ func (r *Report) WriteText(w io.Writer) error {
 	}
 	if r.RulesSkipped > 0 {
 		if _, err := fmt.Fprintf(w, "%s not run: the schema has errors\n", plural(r.RulesSkipped, "rule")); err != nil {
+			return err
+		}
+	}
+	if r.Founding != "" {
+		if _, err := fmt.Fprintf(w, "signatures: founded by entry %s, %s\n", r.Founding, r.Founder); err != nil {
 			return err
 		}
 	}

@@ -18,11 +18,11 @@ type History func() (*history.EntityHistory, error)
 // them from.
 var ErrNoHistory = errors.New("changes and last_changed read the repository's git history, and there is none here: run Provenance inside the git repository")
 
-// NewGraphWith is NewGraph with the entities' history, read when first
-// named; h nil when there is none.
-func NewGraphWith(s *schema.Schema, entities []*model.Entity, h History) (*Graph, error) {
+// NewGraphWith is NewGraph with what src gives.
+func NewGraphWith(s *schema.Schema, entities []*model.Entity, src Sources) (*Graph, error) {
 	g := newGraph(s, entities)
-	g.history = h
+	g.src = src
+	g.addSignatures()
 	if err := g.derive(); err != nil {
 		return nil, err
 	}
@@ -36,11 +36,11 @@ func (g *Graph) useHistory() error {
 		return g.historyErr
 	}
 	g.historyRead = true
-	if g.history == nil {
+	if g.src.History == nil {
 		g.historyErr = ErrNoHistory
 		return g.historyErr
 	}
-	eh, err := g.history()
+	eh, err := g.src.History()
 	if err != nil {
 		g.historyErr = err
 		return err

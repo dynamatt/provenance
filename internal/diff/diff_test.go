@@ -243,6 +243,34 @@ func TestCompareBrokenSide(t *testing.T) {
 problems loading ` + history.Short(new) + `, compared as far as it loaded:
   schema/Part.yaml:3: [schema/file] did not find expected node content
 schema/Part.yaml  changed
+    type: Part
+    id_prefix: PRT
+  - fields:
+  -   - name: title
+  -     type: string
+  -     title: true
+  -   - name: notes
+  -     type: text
+  -   - name: status
+  -     type: string
+  -   - name: weight
+  -     type: number
+  -   - name: uses
+  -     type: link
+  -     target: [Part]
+  -     cardinality: many
+  -     reverse_name: used_by
+  -   - name: steps
+  -     type: list
+  -     fields:
+  -       - name: action
+  -         type: string
+  -       - name: check
+  -         type: string
+  -   - name: use_count
+  -     type: calculated
+  -     formula: COUNT(uses)
+  + fields: [
 PRT-0002  Part  changed
 1 entity: 1 changed; 1 other file changed
 `

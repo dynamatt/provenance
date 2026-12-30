@@ -197,9 +197,24 @@ func (d *Diff) Output(name string) ([]byte, error) {
 	case err != nil:
 		return nil, err
 	}
+	return d.render(name, path, text)
+}
+
+// BuiltinText is the built-in text output, whatever template the project
+// has in its place.
+func (d *Diff) BuiltinText() ([]byte, error) {
+	b, err := builtins.ReadFile("templates/text.tmpl")
+	if err != nil {
+		return nil, err
+	}
+	return d.render("text", "built-in text.tmpl", string(b))
+}
+
+func (d *Diff) render(name, path, text string) ([]byte, error) {
 	var t interface {
 		Execute(io.Writer, any) error
 	}
+	var err error
 	if NeedsPages(name) {
 		t, err = tmpl.HTML(path, text, htmlFuncs())
 	} else {

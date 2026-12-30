@@ -5,6 +5,8 @@
 package historytest
 
 import (
+	"cmp"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -44,12 +46,29 @@ type Commit struct {
 	Parents []string
 	// Files are its whole tree, by slash-separated path.
 	Files map[string]string
+	// Sign makes the commit's signature over its bytes; nil leaves it
+	// unsigned.
+	Sign func(signed []byte) string
+}
+
+// signer is Commit.Sign as go-git calls it.
+type signer func([]byte) string
+
+func (s signer) Sign(message io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(message)
+	return []byte(s(b)), err
 }
 
 // Signature is a name and a time, with its time zone.
 type Signature struct {
 	Name string
 	When time.Time
+	// Email is test@example.com when "".
+	Email string
+}
+
+func (s Signature) object() *object.Signature {
+	return &object.Signature{Name: s.Name, Email: cmp.Or(s.Email, "test@example.com"), When: s.When}
 }
 
 // Commit writes c and returns its hash. The working tree is left holding
@@ -83,10 +102,13 @@ func (r *Repo) Commit(c Commit) string {
 		parents[i] = plumbing.NewHash(p)
 	}
 	opts := &git.CommitOptions{
-		Author:            &object.Signature{Name: c.Author.Name, Email: "test@example.com", When: c.Author.When},
-		Committer:         &object.Signature{Name: committer.Name, Email: "test@example.com", When: committer.When},
+		Author:            c.Author.object(),
+		Committer:         committer.object(),
 		Parents:           parents,
 		AllowEmptyCommits: true,
+	}
+	if c.Sign != nil {
+		opts.Signer = signer(c.Sign)
 	}
 	if len(parents) == 0 {
 		// go-git takes HEAD as the parent when given none: a root commit

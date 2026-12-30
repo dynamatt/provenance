@@ -64,6 +64,8 @@ const (
 	Le Op = "<="
 	Gt Op = ">"
 	Ge Op = ">="
+	// Match holds when L is a text the regular expression R matches.
+	Match Op = "matches"
 
 	Add Op = "+"
 	Sub Op = "-"

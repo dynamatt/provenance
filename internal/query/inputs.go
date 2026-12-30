@@ -155,7 +155,7 @@ func viaTypes(s *schema.Schema, types []*schema.Type, cond *Condition) []string 
 		}
 		for _, sc := range scopes {
 			var reached []*schema.Type
-			switch f := sc.field(name); {
+			switch f := sc.field(s, name); {
 			case f != nil && f.Kind == schema.List && f.Elem == nil:
 				walk(c.Test.Where, nil, f)
 				continue

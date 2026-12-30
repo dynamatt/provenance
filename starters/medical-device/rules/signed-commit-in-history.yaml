@@ -1,0 +1,9 @@
+# Each signature records the commit it was made on. One that is gone means
+# the history was rewritten since: a squash or a rebase, or tampering.
+# Signing again clears it. Merge with merge commits, or delete this rule.
+severity: error
+message: "a signature was made on a commit that is not in this history"
+from: any
+where:
+  field: signatures
+  where: {field: commit_in_history, operator: equals, value: false}

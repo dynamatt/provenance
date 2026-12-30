@@ -38,7 +38,8 @@ func runValidate(c *cobra.Command, _ []string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	report, err := validate.Run(r, exporters())
+	from, _ := c.Flags().GetString("commits-from")
+	report, err := validate.RunCommitsFrom(r, exporters(), from)
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}

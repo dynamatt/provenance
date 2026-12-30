@@ -223,6 +223,11 @@ type file struct {
 // files lists the tree of commit under the component root, sorted by path
 // bytes, without excluded paths.
 func (h *Repo) files(commit string) ([]file, error) {
+	all, err := h.allFiles(commit)
+	return slices.DeleteFunc(all, func(f file) bool { return Excluded(f.path) }), err
+}
+
+func (h *Repo) allFiles(commit string) ([]file, error) {
 	c, err := h.r.CommitObject(plumbing.NewHash(commit))
 	if err != nil {
 		return nil, err
@@ -247,7 +252,7 @@ func (h *Repo) files(commit string) ([]file, error) {
 		if err != nil {
 			return nil, err
 		}
-		if entry.Mode == filemode.Dir || Excluded(name) {
+		if entry.Mode == filemode.Dir {
 			continue
 		}
 		out = append(out, file{path: name, mode: entry.Mode, hash: entry.Hash})
@@ -313,6 +318,9 @@ type Dirty struct {
 	// committed or as now, sorted (DES-0059); Types are their types.
 	Entities []string
 	Types    []string
+	// Ledger are the signature entries that differ, sorted: no content, so
+	// they leave Any false, but a page shows them.
+	Ledger []string
 }
 
 // Any reports whether anything differs.
@@ -323,7 +331,7 @@ func (d *Dirty) Touches(in Inputs) bool {
 	if d == nil {
 		return false
 	}
-	return in.sets().touches(&Commit{Paths: d.Paths, Entities: d.Entities, Types: d.Types})
+	return in.sets().touches(&Commit{Paths: slices.Concat(d.Paths, d.Ledger), Entities: d.Entities, Types: d.Types})
 }
 
 // Content is what history needs to know about a repository's content that
@@ -419,7 +427,7 @@ func (h *Repo) WorkingContentHash(c Content) (string, *Dirty, error) {
 // CRLF line endings, as a core.autocrlf checkout writes it, is not a
 // difference.
 func (h *Repo) Status(c Content) (*Dirty, error) {
-	files, err := h.files(h.HEAD())
+	files, err := h.allFiles(h.HEAD())
 	if err != nil {
 		return nil, err
 	}
@@ -455,13 +463,29 @@ func (h *Repo) Status(c Content) (*Dirty, error) {
 	if err != nil {
 		return nil, err
 	}
+	entries, err := os.ReadDir(filepath.Join(h.root, ".signatures"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			untracked = append(untracked, ".signatures/"+e.Name())
+		}
+	}
 	for _, p := range untracked {
 		if !tracked[p] {
 			dirty = append(dirty, p)
 		}
 	}
 	slices.Sort(dirty)
-	d := &Dirty{Paths: slices.Compact(dirty)}
+	d := &Dirty{}
+	for _, p := range slices.Compact(dirty) {
+		if Excluded(p) {
+			d.Ledger = append(d.Ledger, p)
+		} else {
+			d.Paths = append(d.Paths, p)
+		}
+	}
 	byPath := make(map[string]file, len(files))
 	for _, f := range files {
 		byPath[f.path] = f
@@ -533,8 +557,8 @@ type Commit struct {
 	Author  string
 	Subject string
 	Tags    []string // tags pointing at the commit, sorted
-	// Paths are the content paths the commit changed against its first
-	// parent (every path, for the root commit); Entities the identities
+	// Paths are the paths the commit changed against its first parent
+	// (every path, for the root commit), the ledger's too; Entities the identities
 	// of the entities it changed, added or removed, sorted (DES-0059), and
 	// Types their types.
 	Paths    []string
@@ -635,7 +659,7 @@ func (h *Repo) changes(content Content, c, parent *object.Commit) (*Commit, erro
 			return content.Entities(side.Name, func() ([]byte, error) { return h.blob(hash) })
 		}
 		for _, side := range []object.ChangeEntry{ch.From, ch.To} {
-			if side.Name != "" && !Excluded(side.Name) {
+			if side.Name != "" {
 				cm.Paths = append(cm.Paths, side.Name)
 			}
 		}

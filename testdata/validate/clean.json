@@ -13,6 +13,14 @@
       "rule": "evidence-after-approval",
       "severity": "warning",
       "message": "run or justified before the protocol's latest approval",
+      "entity": "EVD-0001",
+      "path": "VER/8ea3a2d9d737.md",
+      "line": 21
+    },
+    {
+      "rule": "evidence-after-approval",
+      "severity": "warning",
+      "message": "run or justified before the protocol's latest approval",
       "entity": "EVD-0002",
       "path": "VER/eb9a78fcdddc.md",
       "line": 11
@@ -26,9 +34,13 @@
       "line": 11
     }
   ],
+  "founding_signature": {
+    "entry": "f2170c2e2018eb296f5abfa2923ee92aee629e6b4fa32d6a88a40375b306d38d",
+    "signer": "J. Alvarez (PER-0001)"
+  },
   "summary": {
     "errors": 0,
-    "warnings": 3,
+    "warnings": 4,
     "rules_skipped": 0
   }
 }

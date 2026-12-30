@@ -12,8 +12,9 @@ import (
 //
 //	arithmetic   + - * /         comparison   = <> < > <= >=
 //	literals     2.5  "text"  TRUE  FALSE
-//	functions    IF AND OR NOT ISBLANK  MAX MIN SUM COUNT AVG
+//	functions    IF AND OR NOT ISBLANK  MAX MIN SUM COUNT COUNTUNIQUE AVG
 //	references   field   link.field   list[].subfield   list[].link.field
+//	some rows    list[subfield = "text", other > 2].subfield
 //
 // Function names and TRUE/FALSE are case-insensitive, as in Excel.
 
@@ -58,10 +59,34 @@ type (
 	}
 )
 
-// Step is one name in a reference; Each is set when it is followed by [].
+// Step is one name in a reference; Each is set when it is followed by [],
+// or by [tests], which reads only the rows every test in Where holds for.
 type Step struct {
-	Name string
-	Each bool
+	Name  string
+	Each  bool
+	Where []RowTest
+}
+
+// RowTest compares a row's field with a literal. A blank field passes no
+// test, <> included, as no comparison of a blank holds (DES-0012).
+type RowTest struct {
+	Pos   int
+	Field string
+	Op    string
+	Value Expr // a NumberLit, StringLit or BoolLit
+}
+
+func (t RowTest) String() string {
+	var v string
+	switch x := t.Value.(type) {
+	case *NumberLit:
+		v = strconv.FormatFloat(x.Value, 'f', -1, 64)
+	case *StringLit:
+		v = `"` + strings.ReplaceAll(x.Value, `"`, `""`) + `"`
+	case *BoolLit:
+		v = strings.ToUpper(strconv.FormatBool(x.Value))
+	}
+	return t.Field + " " + t.Op + " " + v
 }
 
 func (e *NumberLit) pos() int { return e.Pos }
@@ -80,7 +105,14 @@ func (r *RefExpr) String() string {
 		}
 		b.WriteString(s.Name)
 		if s.Each {
-			b.WriteString("[]")
+			b.WriteByte('[')
+			for j, t := range s.Where {
+				if j > 0 {
+					b.WriteString(", ")
+				}
+				b.WriteString(t.String())
+			}
+			b.WriteByte(']')
 		}
 	}
 	return b.String()
@@ -101,7 +133,7 @@ func (e *FormulaError) Error() string {
 }
 
 type token struct {
-	kind string // num, str, name, op, "(", ")", ",", "[]", ".", eof
+	kind string // num, str, name, op, "(", ")", ",", "[", "]", ".", eof
 	text string
 	pos  int
 }
@@ -150,13 +182,7 @@ func lex(src string) ([]token, error) {
 			}
 			out = append(out, token{"name", string(rs[i:j]), start})
 			i = j
-		case r == '[':
-			if i+1 >= len(rs) || rs[i+1] != ']' {
-				return nil, &FormulaError{start, "expected [] (a list's rows)"}
-			}
-			out = append(out, token{"[]", "[]", start})
-			i += 2
-		case strings.ContainsRune("(),.", r):
+		case strings.ContainsRune("()[],.", r):
 			out = append(out, token{string(r), string(r), start})
 			i++
 		case strings.ContainsRune("+-*/=<>", r):
@@ -259,11 +285,11 @@ func (p *parser) unary() (Expr, error) {
 // -1 one or more.
 var Functions = map[string]int{
 	"IF": -1, "AND": -1, "OR": -1, "NOT": 1, "ISBLANK": 1,
-	"MAX": -1, "MIN": -1, "SUM": -1, "COUNT": -1, "AVG": -1,
+	"MAX": -1, "MIN": -1, "SUM": -1, "COUNT": -1, "COUNTUNIQUE": -1, "AVG": -1,
 }
 
 func functionNames() string {
-	return "IF, AND, OR, NOT, ISBLANK, MAX, MIN, SUM, COUNT, AVG"
+	return "IF, AND, OR, NOT, ISBLANK, MAX, MIN, SUM, COUNT, COUNTUNIQUE, AVG"
 }
 
 func (p *parser) primary() (Expr, error) {
@@ -327,9 +353,14 @@ func (p *parser) primary() (Expr, error) {
 		}
 		ref := &RefExpr{Pos: t.pos, Steps: []Step{{Name: t.text}}}
 		for {
-			if p.peek().kind == "[]" {
+			if p.peek().kind == "[" {
 				p.next()
-				ref.Steps[len(ref.Steps)-1].Each = true
+				st := &ref.Steps[len(ref.Steps)-1]
+				st.Each = true
+				var err error
+				if st.Where, err = p.rowTests(); err != nil {
+					return nil, err
+				}
 			}
 			if p.peek().kind != "." {
 				break
@@ -346,4 +377,46 @@ func (p *parser) primary() (Expr, error) {
 		return nil, &FormulaError{t.pos, "unexpected end of formula"}
 	}
 	return nil, &FormulaError{t.pos, fmt.Sprintf("unexpected %q", t.text)}
+}
+
+// rowTests parses what follows a list's [: ] for every row, or tests
+// joined by commas, all of which a row must pass.
+func (p *parser) rowTests() ([]RowTest, error) {
+	var out []RowTest
+	if p.peek().kind == "]" {
+		p.next()
+		return nil, nil
+	}
+	for {
+		n := p.next()
+		if n.kind != "name" {
+			return nil, &FormulaError{n.pos, "expected ] (every row) or a test of a row's field, such as [role = \"qa\"]"}
+		}
+		if !p.isOp("=", "<>", "<", ">", "<=", ">=") {
+			return nil, &FormulaError{p.peek().pos, fmt.Sprintf("expected =, <>, <, >, <= or >= after %s", n.text)}
+		}
+		op := p.next()
+		v, err := p.unary()
+		if err != nil {
+			return nil, err
+		}
+		if neg, ok := v.(*Negate); ok {
+			if num, ok := neg.X.(*NumberLit); ok {
+				v = &NumberLit{Pos: neg.Pos, Value: -num.Value}
+			}
+		}
+		switch v.(type) {
+		case *NumberLit, *StringLit, *BoolLit:
+		default:
+			return nil, &FormulaError{v.pos(), "a row's field is compared with a number, a \"text\", TRUE or FALSE"}
+		}
+		out = append(out, RowTest{Pos: n.pos, Field: n.text, Op: op.text, Value: v})
+		switch t := p.next(); t.kind {
+		case ",":
+		case "]":
+			return out, nil
+		default:
+			return nil, &FormulaError{t.pos, "expected , or ]"}
+		}
+	}
 }
