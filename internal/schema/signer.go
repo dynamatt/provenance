@@ -24,12 +24,24 @@ type Signer struct {
 	// ApprovedBy approves signers, and ConfigurationApprovedBy the
 	// configuration (DES-0062).
 	ApprovedBy, ConfigurationApprovedBy RoleMeaning
-	Line                                int
+	// Signs says which entities each role may sign with which meaning; nil
+	// when the schema has no signs:, so that any role signs any entity.
+	Signs []Signs
+	// SignsLine is the line of signs:.
+	SignsLine int
+	Line      int
 }
 
 // KeyList names a list field of keys, and its sub-fields: the public key,
 // and the date it is revoked from.
 type KeyList struct{ Field, Key, Revoked string }
+
+// Signs is a row of signs:, a role and a meaning, and the query selecting
+// what may be signed so (query.Signs reads its from: and where:).
+type Signs struct {
+	RoleMeaning
+	Query *yaml.Node
+}
 
 // RoleMeaning is a role, and the meaning signed with.
 type RoleMeaning struct{ Role, Meaning string }
@@ -123,9 +135,9 @@ func (l *loader) signer(t *Type, n *yaml.Node) {
 		fail(n, "%s (%s:%d) is already the signer type; a project has one", s.Signer.Type.Name, s.Signer.Type.File, s.Signer.Line)
 		return
 	}
-	keys := []string{"approval_keys", "commit_keys", "roles", "meanings", "approved_by", "configuration_approved_by"}
+	keys := []string{"approval_keys", "commit_keys", "roles", "meanings", "approved_by", "configuration_approved_by", "signs"}
 	if n.Kind != yaml.MappingNode {
-		fail(n, "a mapping with %s", strings.Join(keys, ", "))
+		fail(n, "a mapping with %s", strings.Join(keys[:6], ", "))
 		return
 	}
 	s.checkKeys(t.File, n, fmt.Sprintf("type %s: signer", t.Name), keys)
@@ -211,8 +223,8 @@ func (l *loader) signer(t *Type, n *yaml.Node) {
 			meanings = e.Values
 		}
 	}
-	by := func(key string) RoleMeaning {
-		m, w := words(key, "role", "meaning")
+	// known checks a role and a meaning against their enums.
+	known := func(m *yaml.Node, key string, w []string) RoleMeaning {
 		if m != nil && roles != nil && !slices.Contains(roles, w[0]) {
 			bad(m, "%s: %q is not a role (values: %s)", key, w[0], strings.Join(roles, ", "))
 		}
@@ -221,7 +233,27 @@ func (l *loader) signer(t *Type, n *yaml.Node) {
 		}
 		return RoleMeaning{w[0], w[1]}
 	}
+	by := func(key string) RoleMeaning {
+		m, w := words(key, "role", "meaning")
+		return known(m, key, w)
+	}
 	sg.ApprovedBy, sg.ConfigurationApprovedBy = by("approved_by"), by("configuration_approved_by")
+	if m := yamlnode.Lookup(n, "signs"); m != nil {
+		sg.SignsLine = m.Line
+		if m.Kind != yaml.SequenceNode || len(m.Content) == 0 {
+			bad(m, "signs is a list, each row with role, meaning, from and an optional where")
+		} else {
+			for _, row := range m.Content {
+				role, meaning := yamlnode.Lookup(row, "role"), yamlnode.Lookup(row, "meaning")
+				if role == nil || meaning == nil || role.Kind != yaml.ScalarNode || meaning.Kind != yaml.ScalarNode {
+					bad(row, "signs: a row names a role and a meaning, and what may be signed so with from and an optional where")
+					continue
+				}
+				s.checkKeys(t.File, row, fmt.Sprintf("type %s: signer: signs", t.Name), []string{"role", "meaning", "from", "where"})
+				sg.Signs = append(sg.Signs, Signs{known(row, "signs", []string{role.Value, meaning.Value}), row})
+			}
+		}
+	}
 	if ok {
 		s.Signer = sg
 	}

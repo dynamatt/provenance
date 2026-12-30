@@ -352,6 +352,15 @@
               }
             },
             {
+              "id": "schema/signs",
+              "shortDescription": {
+                "text": "What a role may sign, given by a query that cannot run"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "schema/unknown-field",
               "shortDescription": {
                 "text": "A frontmatter key the type does not have"

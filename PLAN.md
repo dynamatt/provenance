@@ -2696,11 +2696,16 @@ themselves are approved.
 - **`not_matches`** joins `matches`, so a rule can report a message without
   the line it asks for.
 - **A set that changes what a document shows.** Approving a protocol changes a
-  document listing what is approved, so `sign --all` and `--changed-since`
-  leave that document out and name it, to be signed next.
+  document listing what is approved, so `sign --changed-since`
+  leaves that document out and name it, to be signed next.
 - **A record shown by its own approval** can never be signed:
   `signature/unsettled`.
-- **The verifier** is `scripts/verify_ledger.py`, written out in DES-0040.
+- **The verifier** is `scripts/verify_ledger.py`, written out in DES-0040 and
+  the website's cookbook.
+- **What each role signs** (2026-12-30, *Matt*, reviewing the website). The
+  signer type's `signs:` gives each role and meaning a query over what it may
+  sign, which can leave out what is already approved. `sign --all` is gone,
+  and `sign roles` lists the roles, their holders and what each signs.
 
 **Points for E13.1 to settle** (2026-12-25; settled in DES-0039–0041 and
 DES-0060–0062, 2026-12-26)

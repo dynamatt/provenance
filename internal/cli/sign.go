@@ -53,20 +53,19 @@ func signRequest(c *cobra.Command, args []string) (signing.Request, error) {
 	r.Meaning, _ = f.GetString("meaning")
 	r.Role, _ = f.GetString("role")
 	r.ChangedSince, _ = f.GetString("changed-since")
-	r.All, _ = f.GetBool("all")
 	r.Removed, _ = f.GetStringArray("removed")
 	r.Configuration, _ = f.GetBool("configuration")
 	r.Withdraw, _ = f.GetString("withdraw")
-	set := r.All || r.ChangedSince != "" || len(r.Removed) > 0
+	set := r.ChangedSince != "" || len(r.Removed) > 0
 	switch {
 	case r.Configuration && (set || len(args) > 0 || r.Withdraw != ""):
 		return r, usagef(c, "--configuration is signed by itself")
 	case r.Withdraw != "" && set:
 		return r, usagef(c, "--withdraw takes the entities to withdraw it for, or none for all it covers")
 	case !set && len(args) == 0 && !r.Configuration && r.Withdraw == "":
-		return r, usagef(c, "nothing named to sign: give IDs, --changed-since, --all, --removed, --configuration or --withdraw")
+		return r, usagef(c, "nothing named to sign: give IDs, --changed-since, --removed, --configuration or --withdraw")
 	case !r.Configuration && r.Withdraw == "" && (r.Meaning == "" || r.Role == ""):
-		return r, usagef(c, "--meaning and --role are required: what the signature means, and the role it is made in")
+		return r, usagef(c, "--meaning and --role are required: what the signature means, and the role it is made in (provenance sign roles lists them)")
 	}
 	return r, nil
 }
@@ -115,6 +114,9 @@ func sign(c *cobra.Command, req signing.Request) error {
 	if err := p.Review(out, e); err != nil {
 		return err
 	}
+	if len(p.Skipped) > 0 {
+		fmt.Fprintf(out, "\nleft out:\n  %s\n", strings.Join(p.Skipped, "\n  "))
+	}
 
 	fmt.Fprintln(out)
 	pass, err := newPrompt(c).passphrase("Passphrase, to sign: ")
@@ -132,7 +134,7 @@ func sign(c *cobra.Command, req signing.Request) error {
 			return nil, fmt.Errorf("timestamp from %s: %w", ts.URL, err)
 		}
 		return token, nil
-	}, req.All || req.ChangedSince != "")
+	}, req.ChangedSince != "")
 	if err != nil {
 		return err
 	}

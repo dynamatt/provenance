@@ -107,6 +107,7 @@ fields:
 		return out
 	}
 	quality := []string{"--meaning", "approved", "--role", "quality"}
+	want("", 0, "quality\n  held by: nobody approved yet\n  approved: any entity\n", "sign", "roles")
 	want("wrong\n", 2, "passphrase", append([]string{"sign", "PER-0001"}, quality...)...)
 	want("", 2, "no passphrase given", append([]string{"sign", "PER-0001"}, quality...)...)
 	want("correct horse\n", 0, "signed: .signatures/", append([]string{"sign", "PER-0001"}, quality...)...)
@@ -125,6 +126,21 @@ fields:
 	}
 	want("", 2, "no entity REQ-1", "sign", "verify", "REQ-1")
 	want("", 0, "0 errors", "validate")
+
+	was := files["schema/Person.yaml"]
+	files["schema/Person.yaml"] = strings.Replace(was, "fields:\n", "  signs:\n    - {role: quality, meaning: approved, from: [Person], where: {field: name, operator: exists}}\nfields:\n", 1)
+	commit()
+	if got, w := want("", 0, "", "sign", "roles"), `quality
+  held by: Ann (PER-0001)
+  approved: Person, when the where: at schema/Person.yaml:11 holds
+
+configuration
+  held by: Ann (PER-0001)
+  approved: the configuration (sign --configuration)
+`; got != w {
+		t.Errorf("roles:\n%s\nwant:\n%s", got, w)
+	}
+	files["schema/Person.yaml"] = was
 
 	files["PER/pa.md"] = strings.Replace(files["PER/pa.md"], "Ann", "Anna", 1)
 	commit()

@@ -40,6 +40,8 @@ type project struct {
 	author string
 	// left are what the last signature left out.
 	left []string
+	// skipped are those the schema's signs: left out of it.
+	skipped []string
 }
 
 func key(name string) ed25519.PrivateKey {
@@ -155,12 +157,13 @@ func (p *project) try(who string, req signing.Request) (path, review string, err
 	if err != nil {
 		return "", "", err
 	}
+	p.skipped = sp.Skipped
 	var b strings.Builder
 	if err := sp.Review(&b, e); err != nil {
 		p.t.Fatal(err)
 	}
 	p.day = p.day.Add(time.Hour)
-	path, data, left, err := sp.Seal(e, key(who), func(imprint []byte) ([]byte, error) { return p.tsa.Token(imprint, p.day, nil) }, req.All || req.ChangedSince != "")
+	path, data, left, err := sp.Seal(e, key(who), func(imprint []byte) ([]byte, error) { return p.tsa.Token(imprint, p.day, nil) }, req.ChangedSince != "")
 	p.left = left
 	if err != nil {
 		return "", b.String(), err
@@ -326,7 +329,7 @@ func TestConfiguration(t *testing.T) {
 func TestManyRemovalsAndWithdrawal(t *testing.T) {
 	p := start(t)
 	from := p.head
-	p.sign("bob", signing.Request{All: true, Meaning: "approved", Role: "engineering"})
+	p.sign("bob", approve("engineering", "PER-0001", "PER-0002", "REQ-0001", "REQ-0002"))
 	p.status("REQ-0001", "approved")
 	p.status("REQ-0002", "approved")
 	p.edit(files{"REQ/ra.md": strings.Replace(p.tree["REQ/ra.md"], "One", "Uno", 1), "REQ/rb.md": ""})
@@ -361,6 +364,7 @@ func TestManyRemovalsAndWithdrawal(t *testing.T) {
 // approved; one that finds itself can't be signed.
 func TestQueriesOverStatus(t *testing.T) {
 	p := start(t)
+	from := p.head
 	doc := func(id, from string) string {
 		return "---\nid: " + id + "\ntype: Document\ntitle: Approved\n---\n```query\nfrom: " + from + "\nwhere: {field: status, operator: equals, value: approved}\nrender: id\n```\n"
 	}
@@ -377,7 +381,7 @@ func TestQueriesOverStatus(t *testing.T) {
 	// Signing both a requirement and the document listing it changes the
 	// document: named, it is refused; in a set, it is left for afterwards.
 	p.refused("bob", approve("engineering", "REQ-0002", "DOC-0001"), "signing the rest changes what DOC-0001 shows")
-	p.sign("bob", signing.Request{All: true, Meaning: "approved", Role: "engineering"})
+	p.sign("bob", signing.Request{Entities: []string{"REQ-0002"}, ChangedSince: from, Meaning: "approved", Role: "engineering"})
 	if !slices.Equal(p.left, []string{"DOC-0001", "DOC-0002"}) {
 		t.Errorf("left out %q", p.left)
 	}
@@ -385,6 +389,78 @@ func TestQueriesOverStatus(t *testing.T) {
 	p.status("DOC-0001", "draft")
 	p.sign("bob", approve("engineering", "DOC-0001"))
 	p.status("DOC-0001", "approved")
+}
+
+// signs: in the schema holds a role to what it signs, and its where: to what
+// still needs a signature (DES-0039).
+func TestSigns(t *testing.T) {
+	p := start(t)
+	person := p.tree["schema/Person.yaml"]
+	with := func(rows string) files {
+		return files{"schema/Person.yaml": strings.Replace(person, "fields:\n", "  signs:\n"+rows+"fields:\n", 1)}
+	}
+	quality := "    - {role: quality, meaning: approved, from: any}\n"
+	unsigned := `    - role: engineering
+      meaning: approved
+      from: Requirement
+      where:
+        field: signatures
+        where:
+          - {field: role, operator: equals, value: engineering}
+          - {field: commit_in_history, operator: equals, value: true}
+        aggregation: {type: count}
+        operator: less_than
+        value: 1
+`
+	from := p.head
+	p.edit(with(quality + unsigned))
+	p.sign("ann", signing.Request{Configuration: true})
+	p.clean()
+	p.edit(files{"DOC/da.md": "---\nid: DOC-0001\ntype: Document\ntitle: D\n---\n"})
+	p.refused("bob", approve("engineering", "DOC-0001"), "DOC-0001: the role engineering doesn't sign Document as approved")
+	p.refused("bob", signing.Request{Entities: []string{"REQ-0001"}, Meaning: "reviewed", Role: "engineering"}, "doesn't sign Requirement as reviewed")
+	before := p.head
+	signed := p.sign("bob", approve("engineering", "REQ-0001"))
+	p.refused("bob", approve("engineering", "REQ-0001"), "REQ-0001: it needs no signature as approved in the role engineering now: bob signed it as approved on 2026-01-0")
+	p.sign("ann", approve("quality", "REQ-0001")) // another role
+
+	// What changed is signed, and what it may not sign is left out.
+	p.edit(files{"REQ/rb.md": strings.Replace(p.tree["REQ/rb.md"], "Two", "Due", 1), "REQ/ra.md": strings.Replace(p.tree["REQ/ra.md"], "One", "Uno", 1)})
+	p.sign("bob", approve("engineering", "REQ-0001"))
+	h := p.sign("bob", signing.Request{ChangedSince: from, Meaning: "approved", Role: "engineering"})
+	for _, r := range p.load().Ledger.Records {
+		if r.Hash == h && (len(r.Entry.Items) != 1 || r.Entry.Items[0].ID != "REQ-0002") {
+			t.Errorf("signed %+v", r.Entry.Items)
+		}
+	}
+	if got := strings.Join(p.skipped, "\n"); !strings.Contains(got, "DOC-0001: the role engineering doesn't sign") || !strings.Contains(got, "REQ-0001: it needs no signature") {
+		t.Errorf("left out %q", got)
+	}
+	p.refused("bob", signing.Request{ChangedSince: from, Meaning: "approved", Role: "engineering"}, "nothing to sign: ")
+
+	// Withdrawn, or made on a commit that is gone, it can be signed again.
+	p.sign("bob", signing.Request{Withdraw: h})
+	p.sign("bob", approve("engineering", "REQ-0002"))
+	_ = signed
+	p.commit("squashed", before)
+	p.sign("bob", approve("engineering", "REQ-0002"))
+
+	// A removal is judged by its type.
+	p.edit(files{"REQ/rb.md": "", "DOC/da.md": ""})
+	p.sign("bob", signing.Request{Removed: []string{"REQ-0002"}, Meaning: "approved", Role: "engineering"})
+
+	// A query that can't run is reported, and nothing is signed.
+	for rows, want := range map[string]string{
+		quality + "    - {role: engineering, meaning: approved, from: Nothing}\n":                                                `unknown type "Nothing"`,
+		quality + "    - {role: engineering, meaning: approved, from: Document, where: {field: nope, operator: missing}}\n":      "nope",
+		"    - {role: engineering, meaning: approved, from: any}\n    - {role: quality, meaning: approved, from: Requirement}\n": "no row lets the role quality sign Person as approved",
+	} {
+		p.edit(with(rows))
+		if got := strings.Join(p.problems(), "\n"); !strings.Contains(got, "schema/signs schema/Person.yaml") || !strings.Contains(got, want) {
+			t.Errorf("no schema/signs with %q in %s", want, got)
+		}
+		p.refused("ann", approve("engineering", "REQ-0001"), want)
+	}
 }
 
 func TestTampering(t *testing.T) {

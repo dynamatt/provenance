@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -86,6 +87,17 @@ func (r *Report) schemaChecks(s *schema.Schema, entities []*entity.Entity) {
 		}
 		r.add(Violation{Rule: "schema/formula", Severity: Error, Path: path, Line: p.Field.Line,
 			Message: fmt.Sprintf("field %q: %s", p.Field.Name, p.Msg)})
+	}
+
+	if _, err := query.ParseSigns(s); err != nil {
+		for _, err := range err.(interface{ Unwrap() []error }).Unwrap() {
+			v := Violation{Rule: "schema/signs", Severity: Error, Path: s.Signer.Type.File, Line: s.Signer.Line, Message: err.Error()}
+			var qe *query.Error
+			if errors.As(err, &qe) {
+				v.Line, v.Message = qe.Line, qe.Msg
+			}
+			r.add(v)
+		}
 	}
 
 	prefixes := map[string][]*schema.Type{}

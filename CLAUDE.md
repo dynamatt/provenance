@@ -47,7 +47,7 @@ identity, so builds must be reproducible.
 | `tools/releasekey/` | Makes a release key pair: the public key into `internal/artifact/keys`, the secret on stdout for `gh secret set RELEASE_SIGNING_KEY --env release`. |
 | `tools/signmanifest/` | Signs `SHA256SUMS` with `RELEASE_SIGNING_KEY` for a release; the release workflow runs it. |
 | `tools/testtsa/`, `tools/testsshsign/` | A local timestamp authority, and a stand-in for `ssh-keygen` as git calls it, so the acceptance steps sign with no network. What they make proves nothing. |
-| `scripts/verify_ledger.py` | Checks a ledger with Python's standard library alone; the same text is in DES-0040, so change both. |
+| `scripts/verify_ledger.py` | Checks a ledger with Python's standard library alone; the same text is in DES-0040 and the website's cookbook (`signatures-without-provenance.md`), so change all three. |
 | `scripts/acceptance.sh` | Acceptance steps run against the example repo. |
 | `scripts/golden-stamps.sh` | Replaces the commit and content-hash stamps in an exported site by placeholders, so the golden site doesn't change on every pin move. |
 | `testdata/example-repo.ref` | Pinned `provenance-example` commit. |

@@ -347,10 +347,14 @@ timestamp authority .component names is asked for the time; only a hash is sent 
 The signature is written to the ledger, .signatures/, as a new file for you to commit.
 
 --changed-since <ref> signs the entities whose content differs from it there, those
-removed since included, and --all signs every entity. --removed approves the removal of
+removed since included. --removed approves the removal of
 a signed entity. --configuration approves .component, schema/, rules/ and templates/, in
 the role and with the meaning the schema gives. --withdraw <entry> withdraws an earlier
 signature, for the entities named or all it covers; its entry stays.
+
+The schema can say which entities each role signs, and when. An entity named that it
+doesn't let the role sign is refused, and one --changed-since finds is left out, with
+the reason. provenance sign roles lists the project's roles and meanings.
 
 The signer is the one whose entity has the key's public half. The first signature in a
 project approves its own signer.
@@ -366,7 +370,6 @@ or usage error.`,
 	c.Flags().String("meaning", "", "what the signature `means`, such as approved")
 	c.Flags().String("role", "", "the `role` it is made in")
 	c.Flags().String("changed-since", "", "sign the entities changed since this branch, tag or `commit`")
-	c.Flags().Bool("all", false, "sign every entity")
 	c.Flags().StringArray("removed", nil, "approve the removal of the entity that had this `id` or identity; repeatable")
 	c.Flags().Bool("configuration", false, "approve .component, schema/, rules/ and templates/")
 	c.Flags().String("withdraw", "", "withdraw the `entry` whose hash starts so")
@@ -390,9 +393,8 @@ Exit codes: 0 written, 2 tool or usage error.`,
 		Use:   "verify [<id>...]",
 		Short: "Check every signature, and report what each covers",
 		Long: `Check every entry of the signature ledger, or those covering the entities named, and
-report for each thing it covers whether the signature counts; the content has changed
-since; it was withdrawn; or it doesn't count, and why. An entry that was edited, forged,
-or follows one that was deleted is invalid.
+report for each thing it covers whether the signature counts, or why it doesn't: content
+changed, removed, withdrawn, doesn't count or invalid.
 
 It works offline: a signature's time is checked against the certificates in .component,
 and nothing is read from git.
@@ -403,7 +405,20 @@ report, so it is not an error here.`,
 		RunE: runSignVerify,
 	}
 	verify.Flags().Bool("json", false, "emit machine-readable JSON")
-	c.AddCommand(keygen, verify)
+	roles := &cobra.Command{
+		Use:   "roles",
+		Short: "List the roles and meanings to sign with, and who holds each role",
+		Long: `List each role of the project's signers: who holds it, and what it signs with which
+meaning, as the schema has it. These are the values --role and --meaning take.
+
+A role's holders are the signers approved for it, so one just added to a signer's entity
+isn't listed until that entity is approved.
+
+Exit codes: 0 listed; 2 tool or usage error, or a project whose schema has no signers.`,
+		Args: noArgs,
+		RunE: runSignRoles,
+	}
+	c.AddCommand(keygen, roles, verify)
 	return c
 }
 

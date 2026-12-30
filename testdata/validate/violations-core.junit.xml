@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="55" failures="34" errors="0">
-  <testsuite name="built-in" tests="48" failures="34" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="56" failures="34" errors="0">
+  <testsuite name="built-in" tests="49" failures="34" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in">
       <failure type="error" message="a caption must come right after the figure, table, equation or embed it captions">cases/content-caption/content-caption-violation.md:8: error [content/caption] a caption must come right after the figure, table, equation or embed it captions (WID-0030)</failure>
       <failure type="error" message="caption: did not find expected &#39;,&#39; or &#39;]&#39;">cases/content-caption/content-caption-violation.md:16: error [content/caption] caption: did not find expected &#39;,&#39; or &#39;]&#39; (WID-0030)</failure>
@@ -153,6 +153,7 @@
       <failure type="error" message="required field title is not set">cases/schema-required/schema-required-violation.md:2: error [schema/required] required field title is not set (WID-0012)</failure>
       <failure type="error" message="steps row 2: required sub-field n is not set">cases/schema-required/schema-required-violation.md:6: error [schema/required] steps row 2: required sub-field n is not set (WID-0012)</failure>
     </testcase>
+    <testcase name="schema/signs" classname="built-in"></testcase>
     <testcase name="schema/unknown-field" classname="built-in">
       <failure type="error" message="notes is the Markdown body below the frontmatter, not a frontmatter field">cases/schema-unknown-field/schema-unknown-field-violation.md:5: error [schema/unknown-field] notes is the Markdown body below the frontmatter, not a frontmatter field (WID-0008)</failure>
       <failure type="error" message="Widget has no field &#34;colour&#34; (fields: title, status, due, weight, tags, steps, parent, uses)">cases/schema-unknown-field/schema-unknown-field-violation.md:6: error [schema/unknown-field] Widget has no field &#34;colour&#34; (fields: title, status, due, weight, tags, steps, parent, uses) (WID-0008)</failure>

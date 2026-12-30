@@ -12,6 +12,25 @@ signer:
   meanings: SignatureMeaning
   approved_by: {role: quality, meaning: approved}
   configuration_approved_by: {role: configuration, meaning: approved}
+  # What each role signs; provenance sign refuses anything else. Quality
+  # approves a record once: again only after it changes, or when the commit
+  # it was approved on is gone. Engineering reviews.
+  signs:
+    - role: quality
+      meaning: approved
+      from: any
+      where:
+        field: signatures
+        where:
+          - {field: role, operator: equals, value: quality}
+          - {field: meaning, operator: equals, value: approved}
+          - {field: commit_in_history, operator: equals, value: true}
+        aggregation: {type: count}
+        operator: less_than
+        value: 1
+    - role: engineering
+      meaning: reviewed
+      from: [UserNeed, Requirement, Design, Risk, VerificationProtocol, VerificationEvidence, ValidationEvidence, ChangeRequest, Document]
 fields:
   - name: name
     type: string

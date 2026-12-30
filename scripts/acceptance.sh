@@ -1151,6 +1151,14 @@ git rm -qr --ignore-unmatch .signatures
 # run.
 echo acceptance >"$WORK/commit"
 sed -i "s#^  - key: ssh-ed25519 .*#  - key: $("$WORK/testsshsign" -public "$WORK/commit")#" PER/294bf947e6e4.md
+# What each role signs (DES-0039): the example has no signs: of its own yet.
+sed -i 's/^  configuration_approved_by: .*/&\
+  signs:\
+    - {role: quality, meaning: approved, from: any}\
+    - role: verification\
+      meaning: approved\
+      from: VerificationProtocol\
+      where: {field: status, operator: equals, value: draft}/' schema/Person.yaml
 git config gpg.format ssh && git config gpg.ssh.program "$WORK/testsshsign" && git config user.signingkey "$WORK/commit"
 MODEL='Co-Authored-By: Claude Test <noreply@anthropic.com>'
 signed() { git -c commit.gpgsign=true commit -q "$@" -m "$MODEL"; }
@@ -1167,6 +1175,10 @@ expect 1 'the first signature approves its own signer|does not hold the role' si
 expect 0 '^5 entries, 0 invalid$'         env PROV="$PROV" tools/signing/sign.sh
 git add -A && signed -m "Sign"
 expect 0 '^0 errors, 4 warnings$'         "$PROV" validate
+expect 0 '^  held by: Priya Natarajan \(PER-0002\)$' "$PROV" sign roles
+expect 0 '^  approved: VerificationProtocol, when the where: at schema/Person\.yaml:[0-9]+ holds$' "$PROV" sign roles
+expect 1 "REQ-0001: the role verification doesn't sign Requirement as approved" sign natarajan REQ-0001 --meaning approved --role verification
+expect 1 'VER-0001: it needs no signature as approved in the role verification now: Priya Natarajan signed it' sign natarajan VER-0001 --meaning approved --role verification
 expect 0 '^signatures: founded by entry [0-9a-f]{64}, J\. Alvarez \(PER-0001\)$' "$PROV" validate
 # A program that shares nothing with Provenance agrees (DES-0040), and
 # openssl checks a timestamp it takes out.

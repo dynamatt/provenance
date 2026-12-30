@@ -32,12 +32,11 @@ func (r *Refusal) Error() string { return r.Msg }
 func refuse(format string, args ...any) error { return &Refusal{fmt.Sprintf(format, args...)} }
 
 // Request is what to sign: the entities named, by ID or identity, those
-// changed since a commit, all of them, removals, the configuration, or a
+// changed since a commit, removals, the configuration, or a
 // withdrawal of an entry.
 type Request struct {
 	Entities      []string
 	ChangedSince  string // a full commit hash
-	All           bool
 	Removed       []string
 	Configuration bool
 	Withdraw      string // an entry's hash, or its start
@@ -52,8 +51,11 @@ const Withdrawn = "withdrawn"
 type Project struct {
 	Head, Work *load.Result
 	Commit     string
-	repo       *repo.Repo
-	h          *history.Repo
+	// Skipped are the entities changed since the commit asked for that the
+	// schema's signs: leaves out of the entry prepared, each with why.
+	Skipped []string
+	repo    *repo.Repo
+	h       *history.Repo
 }
 
 // Open loads rp for signing.
@@ -210,7 +212,78 @@ func (p *Project) Prepare(req Request, public string) (*ledger.Entry, error) {
 	case !slices.Contains(held.Roles, e.Role):
 		return nil, refuse("%s does not hold the role %s (approved for: %s)", owner.ID, e.Role, strings.Join(held.Roles, ", "))
 	}
-	return e, nil
+	if req.Withdraw != "" || req.Configuration {
+		return e, nil
+	}
+	return e, p.allowed(e, req)
+}
+
+// allowed holds e to the schema's signs: (DES-0039), what its role may sign
+// with its meaning. An entity the request names is refused; one it found by
+// what changed is left out.
+func (p *Project) allowed(e *ledger.Entry, req Request) error {
+	sg := p.Head.Schema.Signer
+	if sg.Signs == nil {
+		return nil
+	}
+	rows, err := query.ParseSigns(p.Head.Schema)
+	if err != nil {
+		return refuse("%s: %v: put it right before signing", sg.Type.File, err)
+	}
+	named := func(it ledger.Item) bool {
+		is := func(name string) bool { return name == it.ID || name == it.Identity }
+		return slices.ContainsFunc(req.Entities, is) || slices.ContainsFunc(req.Removed, is)
+	}
+	p.Skipped = nil
+	var kept []ledger.Item
+	for _, it := range e.Items {
+		why, err := p.barred(rows, it, schema.RoleMeaning{Role: e.Role, Meaning: e.Meaning})
+		switch {
+		case err != nil:
+			return err
+		case why == "":
+			kept = append(kept, it)
+		case named(it):
+			return refuse("%s: %s", it.ID, why)
+		default:
+			p.Skipped = append(p.Skipped, it.ID+": "+why)
+		}
+	}
+	if len(kept) == 0 {
+		return refuse("nothing to sign: %s", strings.Join(p.Skipped, "; "))
+	}
+	e.Items = kept
+	return nil
+}
+
+// barred is why rows don't let it be signed so, "" when one does. A removed
+// entity has no values left for a where: to read, so its type decides.
+func (p *Project) barred(rows []query.Signs, it ledger.Item, by schema.RoleMeaning) (string, error) {
+	m := find(p.Head, it.Identity)
+	var line int
+	for _, row := range rows {
+		if row.RoleMeaning != by || !row.Takes(it.Type) {
+			continue
+		}
+		if it.Fingerprint == ledger.Removed {
+			return "", nil
+		}
+		ok, err := p.Head.Graph.Allows(row, m)
+		if ok || err != nil {
+			return "", err
+		}
+		line = row.Line
+	}
+	at := p.Head.Schema.Signer.Type.File
+	if line == 0 {
+		return fmt.Sprintf("the role %s doesn't sign %s as %s (signs: in %s; provenance sign roles lists what each role signs)", by.Role, it.Type, by.Meaning, at), nil
+	}
+	for _, s := range p.Head.Ledger.Signatures(it.Identity, it.Fingerprint) {
+		if e := s.Record.Entry; e.Role == by.Role && e.Meaning == by.Meaning {
+			return fmt.Sprintf("it needs no signature as %s in the role %s now: %s (%s:%d)", by.Meaning, by.Role, signedOn(s.Record), at, line), nil
+		}
+	}
+	return fmt.Sprintf("the role %s can't sign it as %s now: it doesn't meet the where: at %s:%d", by.Role, by.Meaning, at, line), nil
 }
 
 func (p *Project) configuration(e *ledger.Entry, policy ledger.Policy, sg *schema.Signer) error {
@@ -321,13 +394,6 @@ func (p *Project) entities(e *ledger.Entry, req Request) error {
 		}
 		if err := add(m); err != nil {
 			return err
-		}
-	}
-	if req.All {
-		for _, m := range p.Head.Entities {
-			if err := add(m); err != nil {
-				return err
-			}
 		}
 	}
 	if req.ChangedSince != "" {

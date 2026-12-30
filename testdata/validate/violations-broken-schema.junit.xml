@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="provenance validate" tests="48" failures="1" errors="0">
-  <testsuite name="built-in" tests="48" failures="1" errors="0" skipped="0">
+<testsuites name="provenance validate" tests="49" failures="1" errors="0">
+  <testsuite name="built-in" tests="49" failures="1" errors="0" skipped="0">
     <testcase name="content/caption" classname="built-in"></testcase>
     <testcase name="content/csv-column" classname="built-in"></testcase>
     <testcase name="content/csv-row" classname="built-in"></testcase>
@@ -51,6 +51,7 @@
     <testcase name="schema/list-row" classname="built-in"></testcase>
     <testcase name="schema/query" classname="built-in"></testcase>
     <testcase name="schema/required" classname="built-in"></testcase>
+    <testcase name="schema/signs" classname="built-in"></testcase>
     <testcase name="schema/unknown-field" classname="built-in"></testcase>
     <testcase name="schema/unknown-key" classname="built-in"></testcase>
     <testcase name="schema/unknown-type" classname="built-in"></testcase>

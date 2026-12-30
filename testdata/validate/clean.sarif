@@ -352,6 +352,15 @@
               }
             },
             {
+              "id": "schema/signs",
+              "shortDescription": {
+                "text": "What a role may sign, given by a query that cannot run"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
               "id": "schema/unknown-field",
               "shortDescription": {
                 "text": "A frontmatter key the type does not have"
@@ -652,7 +661,7 @@
       "results": [
         {
           "ruleId": "requirement-verified",
-          "ruleIndex": 66,
+          "ruleIndex": 67,
           "level": "warning",
           "message": {
             "text": "requirement missing verification"
@@ -676,7 +685,7 @@
         },
         {
           "ruleId": "evidence-after-approval",
-          "ruleIndex": 55,
+          "ruleIndex": 56,
           "level": "warning",
           "message": {
             "text": "run or justified before the protocol's latest approval"
@@ -700,7 +709,7 @@
         },
         {
           "ruleId": "evidence-after-approval",
-          "ruleIndex": 55,
+          "ruleIndex": 56,
           "level": "warning",
           "message": {
             "text": "run or justified before the protocol's latest approval"
@@ -724,7 +733,7 @@
         },
         {
           "ruleId": "evidence-current",
-          "ruleIndex": 57,
+          "ruleIndex": 58,
           "level": "warning",
           "message": {
             "text": "the protocol it executed has changed since it was run or justified"

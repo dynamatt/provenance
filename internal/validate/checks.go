@@ -51,6 +51,7 @@ var Checks = []Check{
 	{"schema/list-row", Error, "A list row with a key its list does not have"},
 	{"schema/query", Error, "A query field whose query cannot run"},
 	{"schema/required", Error, "A required field not set"},
+	{"schema/signs", Error, "What a role may sign, given by a query that cannot run"},
 	{"schema/unknown-field", Error, "A frontmatter key the type does not have"},
 	{"schema/unknown-key", Error, "A key the schema language does not have"},
 	{"schema/unknown-type", Error, "An entity of an undeclared type"},

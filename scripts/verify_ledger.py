@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a Provenance signature ledger (DES-0040) without Provenance.
+"""Check a Provenance signature ledger without Provenance.
 
 Python 3.6+ standard library only; Ed25519 verification after RFC 8032.
 usage: verify_ledger.py <repository> [<folder to write the timestamps to>]
@@ -126,7 +126,7 @@ def check(name, data, names, stamps):
     return e, time
 
 def configuration(repo):
-    """The configuration's fingerprint (DES-0062) as the files are now."""
+    """The configuration's fingerprint as the files are now."""
     paths = [".component"]
     for folder in ("schema", "rules", "templates"):
         for d, _, files in os.walk(os.path.join(repo, folder)):

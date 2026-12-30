@@ -200,7 +200,8 @@ func page(c *cobra.Command, weight int) string {
 // sections are reference tables added to a command's page, generated from
 // the code the command runs, so they cannot drift from it either.
 var sections = map[string]func() string{
-	"validate": builtinChecks,
+	"validate":    builtinChecks,
+	"sign verify": signatureStates,
 }
 
 // builtinChecks lists validate's built-in checks (DES-0048).
@@ -216,6 +217,15 @@ func builtinChecks() string {
 	}
 	b.WriteString("\n")
 	return b.String()
+}
+
+// signatureStates links to the one place each word of the report is
+// explained.
+func signatureStates() string {
+	return "## What it reports\n\n" +
+		"[What each signature is worth]({{< relref \"docs/concepts/signing#signature-states\" >}})\n" +
+		"explains every state, such as `counts`, `content changed` and `withdrawn`,\n" +
+		"and what to do about it.\n"
 }
 
 // flagNames lists c's own flags for the index, e.g. "`--scope`, `--out`".

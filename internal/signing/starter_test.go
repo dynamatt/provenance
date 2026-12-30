@@ -74,6 +74,7 @@ func TestStarter(t *testing.T) {
 	if strings.Contains(site["entities/DES-0001.html"], "<h2>Signatures</h2>") || !strings.Contains(site["index.html"], "signatures founded by") {
 		t.Error("an unsigned entity's page shows signatures, or the index doesn't name the founding entry")
 	}
+	p.refused("ann", approve("quality", "REQ-0001"), "it needs no signature as approved in the role quality now")
 	was := p.tree[req]
 	p.edit(files{req: was + "\nMore.\n"})
 	p.wantRules("approval-signed")
