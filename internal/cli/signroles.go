@@ -111,8 +111,8 @@ func fromText(s *schema.Schema, row query.Signs) string {
 }
 
 // roleHolders are the project's roles, in their enum's order, then any
-// others used, and the signers approved for each who have a key to sign
-// with today.
+// others used, and the signers approved for each, but for those whose
+// approval keys are all revoked.
 func roleHolders(res *load.Result) (holders map[string][]string, roles []string) {
 	sg := res.Schema.Signer
 	if e := res.Schema.Enums[sg.Type.Field(sg.Roles).Elem.EnumName]; e != nil {
@@ -135,7 +135,8 @@ func roleHolders(res *load.Result) (holders map[string][]string, roles []string)
 		if held == nil {
 			continue
 		}
-		able := false
+		// One with commit keys only, such as a git host, holds its roles too.
+		able := len(held.ApprovalKeys) == 0
 		for _, k := range held.ApprovalKeys {
 			able = able || k.Revoked == "" || k.Revoked > today
 		}

@@ -1151,8 +1151,8 @@ git rm -qr --ignore-unmatch .signatures
 # run.
 echo acceptance >"$WORK/commit"
 sed -i "s#^  - key: ssh-ed25519 .*#  - key: $("$WORK/testsshsign" -public "$WORK/commit")#" PER/294bf947e6e4.md
-# What each role signs (DES-0039): the example has no signs: of its own yet.
-sed -i 's/^  configuration_approved_by: .*/&\
+# What each role signs (DES-0039), until the pinned example says so itself.
+grep -q '^  signs:' schema/Person.yaml || sed -i 's/^  configuration_approved_by: .*/&\
   signs:\
     - {role: quality, meaning: approved, from: any}\
     - role: verification\

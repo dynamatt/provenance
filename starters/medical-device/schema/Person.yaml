@@ -1,4 +1,4 @@
-# Whoever signs: a person, an automated agent or a git host. signer: marks
+# Whoever signs: a person, a cloud AI agent or a git host. signer: marks
 # the type and names its fields, and the roles that approve signers and the
 # project's configuration (this folder, rules/, templates/ and .component).
 # A signer's keys and roles count once their record is signed in the
